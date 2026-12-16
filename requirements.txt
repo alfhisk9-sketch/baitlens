@@ -3,4 +3,6 @@ validators
 tldextract
 requests
 pandas
+python-dotenv
 pytest
+pytest-cov

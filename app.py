@@ -5,24 +5,40 @@ Streamlit entry point for BaitLens ("See the bait before you click.") —
 an explainable phishing, scam, and threat analysis SaaS platform.
 """
 
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any, Dict, List
 
 import streamlit as st
 
 from config.rules import VERDICT_THRESHOLDS
 from core.advisor import generate_recommendations
+from core.ai_message_analyzer import analyze_message_with_ai, get_configured_provider
+from core.email_forensics import analyze_email
+from core.hybrid_scoring import calculate_hybrid_score
 from core.input_parser import extract_urls
 from core.message_analyzer import analyze_message
 from core.report_generator import generate_text_report
 from core.scoring_engine import calculate_final_score
+from core.storage import (
+    DEFAULT_DB_PATH,
+    clear_scan_history,
+    get_daily_scan_counts,
+    get_dashboard_summary,
+    get_high_risk_incidents,
+    get_scan_history,
+    get_top_scam_categories,
+    init_db,
+    save_scan,
+)
 from core.url_analyzer import analyze_url
 from ui.components import (
     ASSETS_DIR,
     TEAM_MEMBERS,
     TEAM_NAME,
+    render_ai_explanation_panel,
     render_cyber_risk_meter,
     render_domain_intelligence,
+    render_email_forensics_results,
     render_footer,
     render_hero_section,
     render_section_heading,
@@ -42,10 +58,25 @@ _DEMO_SCAM_MESSAGE = (
     "Your account has been suspended.\n\n"
     "Verify your password immediately."
 )
+_DEMO_PHISHING_EML = (
+    "From: PayPal Security <alerts@paypal-verify-security.xyz>\n"
+    "Reply-To: support@collect-credentials.top\n"
+    "Return-Path: <bounce@collect-credentials.top>\n"
+    "Subject: URGENT: Your PayPal account is suspended\n"
+    "Authentication-Results: mx.example.com; spf=fail; dkim=fail; dmarc=fail\n"
+    "MIME-Version: 1.0\n"
+    "Content-Type: text/html; charset=utf-8\n\n"
+    "<html><body>"
+    "<p>Immediate action required. Your PayPal account has been suspended.</p>"
+    '<p>Verify your password at <a href="http://paypal-verify-security.xyz/login">'
+    "https://www.paypal.com/signin</a> immediately.</p>"
+    "</body></html>"
+)
 
 _NAV_PAGES = (
     ("URL Analyzer", "nav_url_btn"),
     ("Message Analyzer", "nav_msg_btn"),
+    ("Email Forensics", "nav_email_btn"),
     ("Threat Dashboard", "nav_dash_btn"),
     ("Security Awareness", "nav_aware_btn"),
     ("Team", "nav_team_btn"),
@@ -53,16 +84,26 @@ _NAV_PAGES = (
 )
 
 
+def _get_db_path() -> Any:
+    """Return active SQLite DB path (overridable via session state for tests)."""
+    return st.session_state.get("db_path", DEFAULT_DB_PATH)
+
+
 def _init_session_state() -> None:
-    """Initialize required Streamlit session state containers."""
+    """Initialize required Streamlit session state containers and SQLite DB."""
+    db_path = _get_db_path()
+    init_db(db_path)
+
     if "active_view" not in st.session_state:
         st.session_state["active_view"] = "URL Analyzer"
     if "scan_history" not in st.session_state:
-        st.session_state["scan_history"] = []
+        st.session_state["scan_history"] = get_scan_history(limit=200, db_path=db_path)
     if "last_url_scan" not in st.session_state:
         st.session_state["last_url_scan"] = None
     if "last_message_scan" not in st.session_state:
         st.session_state["last_message_scan"] = None
+    if "last_email_scan" not in st.session_state:
+        st.session_state["last_email_scan"] = None
 
 
 def _set_active_view(page_name: str) -> None:
@@ -70,21 +111,46 @@ def _set_active_view(page_name: str) -> None:
     st.session_state["active_view"] = page_name
 
 
-def _record_scan(scan_type: str, raw_target: str, results: Dict[str, Any]) -> None:
-    """Append a completed scan summary to session history for dashboard analytics."""
+def _record_scan(
+    scan_type: str,
+    raw_target: str,
+    results: Dict[str, Any],
+    source_mode: str = "heuristic",
+) -> None:
+    """Persist scan telemetry to SQLite and append to session history."""
     preview = raw_target.strip().replace("\n", " ")
     if len(preview) > 48:
         preview = f"{preview[:45]}..."
 
+    ts = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+    score = int(results.get("score", 0))
+    confidence = int(results.get("confidence", 0))
+    verdict = str(results.get("verdict", "Safe"))
+    threat_category = str(results.get("threat_category", "Safe"))
+
+    save_scan(
+        input_type=scan_type,
+        verdict=verdict,
+        score=score,
+        threat_category=threat_category,
+        confidence=confidence,
+        target_preview=preview,
+        source_mode=source_mode,
+        timestamp=ts,
+        db_path=_get_db_path(),
+    )
+
     st.session_state["scan_history"].append(
         {
-            "timestamp": datetime.now().strftime("%H:%M:%S"),
+            "timestamp": ts,
+            "input_type": scan_type,
             "scan_type": scan_type,
             "target_preview": preview,
-            "score": int(results.get("score", 0)),
-            "confidence": int(results.get("confidence", 0)),
-            "verdict": str(results.get("verdict", "Safe")),
-            "threat_category": str(results.get("threat_category", "Safe")),
+            "score": score,
+            "confidence": confidence,
+            "verdict": verdict,
+            "threat_category": threat_category,
+            "source_mode": source_mode,
         }
     )
 
@@ -167,6 +233,8 @@ def _render_analysis_details(
     render_cyber_risk_meter(results)
 
     if show_tactics:
+        if "mode" in results:
+            render_ai_explanation_panel(results)
         tactic_col, kw_col = st.columns(2)
         with tactic_col:
             render_social_engineering_tactics(results.get("tactics", []))
@@ -340,6 +408,15 @@ def _render_message_analyzer_view() -> None:
         key="message_analyzer_input",
     )
 
+    provider_info = get_configured_provider()
+    has_ai_key = provider_info.get("provider", "none") != "none"
+    enable_ai = st.checkbox(
+        f"Use Hybrid AI Analysis (40% AI + 40% Heuristics + 20% Threat Intel) — "
+        f"{'Configured: ' + provider_info['provider'] if has_ai_key else 'Configure .env key to activate AI'}",
+        value=has_ai_key,
+        key="message_ai_toggle",
+    )
+
     analyze_clicked = st.button("Analyze Message", type="primary", key="analyze_message_btn")
     auto_run = st.session_state.pop("auto_run_message", False)
 
@@ -360,9 +437,15 @@ def _render_message_analyzer_view() -> None:
                 key=lambda item: item.get("score", 0),
             )
 
-        final_results = calculate_final_score(
+        heuristic_combined = calculate_final_score(
             url_results=highest_url_result,
             message_results=message_results,
+        )
+        ai_results = analyze_message_with_ai(cleaned_message) if enable_ai else None
+        final_results = calculate_hybrid_score(
+            heuristic_results=heuristic_combined,
+            ai_results=ai_results,
+            url_results=highest_url_result,
         )
         recommendations = generate_recommendations(final_results.get("risk_reasons", []))
 
@@ -372,7 +455,12 @@ def _render_message_analyzer_view() -> None:
             "results": final_results,
             "recommendations": recommendations,
         }
-        _record_scan("Message", cleaned_message, final_results)
+        _record_scan(
+            "Message",
+            cleaned_message,
+            final_results,
+            source_mode=str(final_results.get("mode", "heuristic")),
+        )
 
     last_scan = st.session_state.get("last_message_scan")
     if last_scan:
@@ -388,6 +476,103 @@ def _render_message_analyzer_view() -> None:
             last_scan["raw_input"],
             report_key="message",
             show_tactics=True,
+        )
+
+
+def _render_email_forensics_view() -> None:
+    """Render the Email Forensics (.eml) upload and inspection workspace."""
+    intro_col, img_col = st.columns([1.35, 1], gap="large")
+    with intro_col:
+        render_section_heading("mail", "Email Forensics (.eml Analyzer)")
+        st.markdown(
+            """
+            <div class="workspace-banner">
+                <p style="margin: 0; color: #CBD5E1; line-height: 1.55;">
+                    Upload a raw <code>.eml</code> email file to inspect SPF, DKIM, and DMARC
+                    authentication, From/Reply-To/Return-Path spoofing, HTML anchor mismatches,
+                    and embedded phishing links.
+                </p>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+        load_sample_eml = st.button(
+            "Sample Phishing Email (.eml)",
+            key="demo_sample_eml_btn",
+            width="stretch",
+        )
+    with img_col:
+        phish_img = ASSETS_DIR / "phishing-detection.webp"
+        if phish_img.exists():
+            st.image(str(phish_img), width="stretch")
+
+    uploaded_file = st.file_uploader(
+        "Upload Email File",
+        type=["eml"],
+        key="email_file_uploader",
+    )
+
+    raw_eml_data = None
+    target_label = ""
+    if uploaded_file is not None:
+        raw_eml_data = uploaded_file.getvalue()
+        target_label = uploaded_file.name
+    elif load_sample_eml:
+        raw_eml_data = _DEMO_PHISHING_EML.encode("utf-8")
+        target_label = "sample_phishing.eml"
+
+    if raw_eml_data is not None:
+        try:
+            email_results = analyze_email(raw_eml_data)
+            st.session_state["last_email_scan"] = {
+                "raw_input": f"{target_label} | {email_results['header_analysis']['subject']}",
+                "results": email_results,
+            }
+            _record_scan(
+                "Email",
+                f"{target_label}: {email_results['header_analysis']['subject']}",
+                email_results,
+                source_mode="email_forensics",
+            )
+        except ValueError as exc:
+            st.error(str(exc))
+
+    last_email = st.session_state.get("last_email_scan")
+    if last_email:
+        email_res = last_email["results"]
+        render_email_forensics_results(email_res)
+
+        extracted = email_res.get("extracted_urls") or []
+        if extracted:
+            with st.expander(f"Extracted Body URLs ({len(extracted)})", expanded=True):
+                for found_url in extracted:
+                    st.code(found_url, language=None)
+
+        st.divider()
+        col_tl, col_find = st.columns([1.05, 1])
+        with col_tl:
+            render_threat_timeline(email_res.get("breakdown", []), int(email_res.get("score", 0)))
+        with col_find:
+            render_section_heading("info", "Forensic Findings")
+            with st.expander("Risk Reasons", expanded=True):
+                for reason in email_res.get("risk_reasons", []):
+                    st.write(f"- {reason}")
+            with st.expander("Safe Signals", expanded=False):
+                for sig in email_res.get("safe_signals", []) or ["No safe signals recorded."]:
+                    st.write(f"- {sig}")
+
+        render_section_heading("shield", "Security Recommendations", "#10B981")
+        recs = email_res.get("recommendations", [])
+        for idx, rec in enumerate(recs, start=1):
+            st.write(f"{idx}. {rec}")
+
+        report_txt = generate_text_report(email_res, last_email["raw_input"], recs)
+        st.download_button(
+            label="Download Email Forensic Report (.txt)",
+            data=report_txt,
+            file_name="baitlens_email_forensics_report.txt",
+            mime="text/plain",
+            key="download_email_btn",
         )
 
 
@@ -467,10 +652,21 @@ def main() -> None:
         _render_url_analyzer_view()
     elif active_view == "Message Analyzer":
         _render_message_analyzer_view()
+    elif active_view == "Email Forensics":
+        _render_email_forensics_view()
     elif active_view == "Threat Dashboard":
-        render_threat_dashboard(st.session_state.get("scan_history", []))
-        if st.session_state.get("scan_history"):
-            if st.button("Clear Session Analytics", key="clear_history_btn"):
+        db_path = _get_db_path()
+        db_history = get_scan_history(limit=200, db_path=db_path)
+        render_threat_dashboard(
+            db_history or st.session_state.get("scan_history", []),
+            db_summary=get_dashboard_summary(db_path=db_path),
+            daily_counts=get_daily_scan_counts(db_path=db_path),
+            top_categories=get_top_scam_categories(db_path=db_path),
+            high_risk_incidents=get_high_risk_incidents(db_path=db_path),
+        )
+        if db_history or st.session_state.get("scan_history"):
+            if st.button("Clear Scan History", key="clear_history_btn"):
+                clear_scan_history(db_path=db_path)
                 st.session_state["scan_history"] = []
                 st.rerun()
     elif active_view == "Security Awareness":

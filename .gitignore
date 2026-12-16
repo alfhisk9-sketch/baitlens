@@ -13,6 +13,11 @@ env/
 # Environment variables & local secrets
 .env
 
+# Local SQLite database
+data/*.db
+data/*.db-wal
+data/*.db-shm
+
 # OS / Editor
 .DS_Store
 Thumbs.db
