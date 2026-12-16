@@ -6,12 +6,14 @@
 **Slide Title:** BaitLens — Explainable Phishing, Scam & Threat Analysis Platform
 
 - **Tagline:** *"See the bait before you click."*
+- **Team Name:** BaitLens Development Team
+- **Team Members:** Shaik Samadani Basheer Alfhi, Rabbani, Krishna, Tarun Sai, Akhil
 - **Domain:** Cybersecurity / Defensive Threat Intelligence & Awareness
 - **Tech Stack:** Python, Streamlit, `tldextract`, `validators`, `requests`
 - **Zero-Cost Design:** No database, no authentication, no paid APIs
 
 **Speaker Notes:**  
-Welcome everyone. Today we are presenting **BaitLens**, an explainable phishing, scam, and threat analysis platform built with the mission: *"See the bait before you click."* Everyday users receive suspicious links and urgent messages across SMS, WhatsApp, email, and social media, and BaitLens helps them inspect and understand those threats before taking a risky click.
+Welcome everyone. Today our team—the **BaitLens Development Team**—is presenting **BaitLens**, an explainable phishing, scam, and threat analysis platform developed with the mission: *"See the bait before you click."* Everyday users receive suspicious links and urgent messages across SMS, WhatsApp, email, and social media, and our proposed system helps them inspect and understand those threats before taking a risky click.
 
 ---
 
@@ -53,7 +55,7 @@ Our motivation was simple: what if a user could paste any suspicious link or mes
 - **Actionable Guidance & Reports:** Up to 5 tailored recommendations plus downloadable `.txt` reports
 
 **Speaker Notes:**  
-BaitLens solves this in one clean, dark-themed Streamlit dashboard. Users can paste a URL, paste an entire scam message, or click one-click demo buttons. Behind the scenes, BaitLens decomposes the domain, checks social-engineering triggers, computes a transparent score and confidence percentage, and gives concrete steps to stay safe.
+The team developed BaitLens inside one clean, dark-themed Streamlit dashboard. Users can paste a URL, paste an entire scam message, or click one-click demo buttons. Behind the scenes, our proposed system decomposes the domain, checks social-engineering triggers, computes a transparent score and confidence percentage, and gives concrete steps to stay safe.
 
 ---
 
@@ -162,9 +164,32 @@ Because our core analyzers are cleanly decoupled from Streamlit, BaitLens is bui
 **Slide Title:** Thank You — Questions & Live Demo
 
 - **Project:** BaitLens — *"See the bait before you click."*
+- **Team:** BaitLens Development Team (Shaik Samadani Basheer Alfhi, Rabbani, Krishna, Tarun Sai, Akhil)
 - **Repository:** `https://github.com/alfhisk9-sketch/baitlens`
 - **Live Local App:** `streamlit run app.py`
 - **Key Takeaway:** Transparent, zero-cost, privacy-preserving threat analysis for everyone
 
 **Speaker Notes:**  
-Thank you for your time and attention. BaitLens proves that cybersecurity tools can be lightweight, private, and genuinely educational while catching real phishing and social-engineering patterns. I would be happy to walk through a live demo or answer your questions.
+Thank you for your time and attention. BaitLens proves that cybersecurity tools can be lightweight, private, and genuinely educational while catching real phishing and social-engineering patterns. All team members contributed to the successful design, development, testing, documentation, and presentation of BaitLens, and our team would be happy to walk through a live demo or answer your questions.
+
+---
+
+## Team Members
+
+**Team Name:** BaitLens Development Team
+
+1. **Shaik Samadani Basheer Alfhi**
+2. **Rabbani**
+3. **Krishna**
+4. **Tarun Sai**
+5. **Akhil**
+
+## Team Contribution
+
+- **Shaik Samadani Basheer Alfhi:** Project Architecture, Threat Detection Logic, Streamlit Development, GitHub Repository Management, Testing & Integration
+- **Rabbani:** Research & Requirement Analysis, Scam and Phishing Data Collection, Testing Support
+- **Krishna:** Documentation, Presentation Preparation, UI Feedback
+- **Tarun Sai:** Feature Validation, Sample Dataset Collection, Functional Testing
+- **Akhil:** Security Awareness Content, Report Review, Demo Preparation Support
+
+All team members contributed to the successful design, development, testing, documentation, and presentation of BaitLens.

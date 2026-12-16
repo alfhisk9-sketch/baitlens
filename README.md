@@ -138,6 +138,30 @@ streamlit run app.py
 
 ---
 
+## Team Members
+
+**Team Name:** BaitLens Development Team
+
+1. **Shaik Samadani Basheer Alfhi**
+2. **Rabbani**
+3. **Krishna**
+4. **Tarun Sai**
+5. **Akhil**
+
+## Team Contribution
+
+| Team Member | Key Responsibilities |
+| :--- | :--- |
+| **Shaik Samadani Basheer Alfhi** | Project Architecture, Threat Detection Logic, Streamlit Development, GitHub Repository Management, Testing & Integration |
+| **Rabbani** | Research & Requirement Analysis, Scam and Phishing Data Collection, Testing Support |
+| **Krishna** | Documentation, Presentation Preparation, UI Feedback |
+| **Tarun Sai** | Feature Validation, Sample Dataset Collection, Functional Testing |
+| **Akhil** | Security Awareness Content, Report Review, Demo Preparation Support |
+
+> *"All team members contributed to the successful design, development, testing, documentation, and presentation of BaitLens."*
+
+---
+
 ## Future Scope
 
 - Live WHOIS / RDAP domain-age queries and TLS certificate inspection

@@ -2,6 +2,7 @@
 
 **Project Title:** BaitLens: An Explainable Phishing, Scam and Threat Analysis Platform  
 **Tagline:** *"See the bait before you click."*  
+**Team Name:** BaitLens Development Team  
 **Technology Stack:** Python, Streamlit, `tldextract`, `validators`, `requests`, `pandas`, `pytest`  
 **Repository:** `https://github.com/alfhisk9-sketch/baitlens.git`
 
@@ -53,7 +54,7 @@ While effective against *already-cataloged* threats, these approaches leave gaps
 
 ## 5. Proposed System
 
-**BaitLens** proposes a modular, explainable, heuristic-driven threat analysis platform that inspects URLs and messages locally on the user's machine. Instead of relying solely on external reputation lookups, BaitLens applies layered static domain heuristics, lexical URL inspection, social-engineering tactic detection, and weighted score aggregation.
+**BaitLens** is our proposed system—a modular, explainable, heuristic-driven threat analysis platform developed by the **BaitLens Development Team** to inspect URLs and messages locally on the user's machine. Instead of relying solely on external reputation lookups, the project was implemented by the team using layered static domain heuristics, lexical URL inspection, social-engineering tactic detection, and weighted score aggregation.
 
 Key characteristics of the proposed system include:
 
@@ -234,4 +235,28 @@ Automated verification was executed in the project virtual environment using `py
 
 ## 18. Conclusion
 
-**BaitLens** demonstrates that effective cybersecurity triage does not need to be an expensive black box. By uniting structured domain intelligence, lexical URL analysis, social-engineering tactic detection, weighted scoring, and transparent visual explanations inside a modern Streamlit interface, BaitLens empowers users to understand digital threats in seconds and *"see the bait before they click."*
+**BaitLens** demonstrates that effective cybersecurity triage does not need to be an expensive black box. By uniting structured domain intelligence, lexical URL analysis, social-engineering tactic detection, weighted scoring, and transparent visual explanations inside a modern Streamlit interface, the BaitLens Development Team delivered a practical platform that empowers users to understand digital threats in seconds and *"see the bait before they click."*
+
+---
+
+## Team Members
+
+**Team Name:** BaitLens Development Team
+
+1. **Shaik Samadani Basheer Alfhi**
+2. **Rabbani**
+3. **Krishna**
+4. **Tarun Sai**
+5. **Akhil**
+
+## Team Contribution
+
+| Team Member | Key Responsibilities |
+| :--- | :--- |
+| **Shaik Samadani Basheer Alfhi** | Project Architecture, Threat Detection Logic, Streamlit Development, GitHub Repository Management, Testing & Integration |
+| **Rabbani** | Research & Requirement Analysis, Scam and Phishing Data Collection, Testing Support |
+| **Krishna** | Documentation, Presentation Preparation, UI Feedback |
+| **Tarun Sai** | Feature Validation, Sample Dataset Collection, Functional Testing |
+| **Akhil** | Security Awareness Content, Report Review, Demo Preparation Support |
+
+All team members contributed to the successful design, development, testing, documentation, and presentation of BaitLens.

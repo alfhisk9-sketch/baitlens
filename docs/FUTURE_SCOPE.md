@@ -1,6 +1,8 @@
 # BaitLens — Future Scope & Roadmap
 
-While BaitLens delivers a complete, zero-cost, explainable triage platform today, several targeted enhancements can elevate it into a broader defensive toolkit in future iterations.
+**Prepared by:** BaitLens Development Team  
+
+While our proposed system delivers a complete, zero-cost, explainable triage platform today, the team has outlined several targeted enhancements to elevate BaitLens into a broader defensive toolkit in future iterations.
 
 ---
 

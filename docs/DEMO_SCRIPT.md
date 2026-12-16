@@ -11,7 +11,7 @@
 
 **What to Do:** Show the Hero Header and Sidebar briefly.  
 **What to Say:**  
-> "Hi everyone! This is **BaitLens** — *'See the bait before you click.'* Over 90% of breaches start with phishing or social engineering, yet most link scanners give an opaque 'Blocked' or 'Safe' label without teaching users why. BaitLens is a 100% local, zero-cost, explainable threat analysis platform built in Python and Streamlit—no databases, no login, and no paid APIs. Let's run through three live cases in under three minutes."
+> "Hi everyone! We are the **BaitLens Development Team**, and this is **BaitLens** — *'See the bait before you click.'* Over 90% of breaches start with phishing or social engineering, yet most link scanners give an opaque 'Blocked' or 'Safe' label without teaching users why. BaitLens is our proposed system—a 100% local, zero-cost, explainable threat analysis platform developed by the team in Python and Streamlit with no databases, no login, and no paid APIs. Let's run through three live cases in under three minutes."
 
 ---
 

@@ -1,6 +1,8 @@
 # BaitLens — System Architecture
 
-BaitLens is designed around a stateless, modular pipeline that separates configuration, parsing, threat analysis, scoring, advisory generation, and presentation.
+**Developed by:** BaitLens Development Team  
+
+BaitLens is designed around a stateless, modular pipeline developed by the team to separate configuration, parsing, threat analysis, scoring, advisory generation, and presentation.
 
 ---
 
