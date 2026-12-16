@@ -231,6 +231,63 @@ section[data-testid="stSidebar"] {
     word-break: break-word;
 }
 
+.team-card {
+    background: rgba(15, 23, 42, 0.72);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(56, 189, 248, 0.22);
+    border-radius: 14px;
+    padding: 1.15rem 1.25rem;
+    margin-bottom: 0.9rem;
+    min-height: 225px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+}
+
+.team-card-header {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 0.75rem;
+}
+
+.team-avatar {
+    width: 42px;
+    height: 42px;
+    border-radius: 10px;
+    background: rgba(56, 189, 248, 0.16);
+    border: 1px solid rgba(56, 189, 248, 0.42);
+    color: #38BDF8;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+    font-size: 0.95rem;
+    flex-shrink: 0;
+}
+
+.team-name {
+    font-size: 1.02rem;
+    font-weight: 700;
+    color: #F8FAFC;
+    line-height: 1.25;
+}
+
+.team-role-tag {
+    font-size: 0.76rem;
+    color: #38BDF8;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+}
+
+.team-contrib-list {
+    margin: 0.4rem 0 0 0;
+    padding-left: 1.15rem;
+    color: #CBD5E1;
+    font-size: 0.88rem;
+    line-height: 1.55;
+}
+
 .baitlens-footer {
     margin-top: 2.5rem;
     padding: 1.25rem 1rem;

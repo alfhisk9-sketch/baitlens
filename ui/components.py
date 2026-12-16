@@ -335,11 +335,145 @@ def render_security_awareness_center() -> None:
                 st.info(f"Pro Tip: {tip}")
 
 
-def render_footer() -> None:
-    """Render the professional BaitLens footer."""
+TEAM_NAME = "BaitLens Development Team"
+
+TEAM_MEMBERS: List[Dict[str, Any]] = [
+    {
+        "name": "Shaik Samadani Basheer Alfhi",
+        "initials": "SB",
+        "focus": "Architecture & Core Engineering",
+        "contributions": [
+            "Project Architecture",
+            "Threat Detection Logic",
+            "Streamlit Development",
+            "Testing & Integration",
+            "GitHub Repository Management",
+        ],
+    },
+    {
+        "name": "Rabbani",
+        "initials": "RB",
+        "focus": "Threat Research & Data",
+        "contributions": [
+            "Research & Requirement Analysis",
+            "Scam and Phishing Data Collection",
+            "Testing Support",
+        ],
+    },
+    {
+        "name": "Krishna",
+        "initials": "KR",
+        "focus": "Documentation & Presentation",
+        "contributions": [
+            "Documentation",
+            "Presentation Preparation",
+            "UI Feedback",
+        ],
+    },
+    {
+        "name": "Tarun Sai",
+        "initials": "TS",
+        "focus": "Validation & QA",
+        "contributions": [
+            "Feature Validation",
+            "Sample Dataset Collection",
+            "Functional Testing",
+        ],
+    },
+    {
+        "name": "Akhil",
+        "initials": "AK",
+        "focus": "Awareness & Demo Support",
+        "contributions": [
+            "Security Awareness Content",
+            "Report Review",
+            "Demo Preparation Support",
+        ],
+    },
+]
+
+
+def _render_member_card(member: Dict[str, Any]) -> None:
+    """Render a single cybersecurity-themed team member profile & contribution card."""
+    name = html.escape(str(member.get("name", "")))
+    initials = html.escape(str(member.get("initials", "BL")))
+    focus = html.escape(str(member.get("focus", "Team Member")))
+    items_html = "".join(
+        f"<li>{html.escape(str(item))}</li>"
+        for item in member.get("contributions", [])
+    )
+    st.markdown(
+        f"""
+        <div class="team-card">
+            <div class="team-card-header">
+                <div class="team-avatar">{initials}</div>
+                <div>
+                    <div class="team-name">{name}</div>
+                    <div class="team-role-tag">{focus}</div>
+                </div>
+            </div>
+            <ul class="team-contrib-list">
+                {items_html}
+            </ul>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+def render_team_tab() -> None:
+    """Render the Team tab with project info, member profile cards, contributions, and About Team."""
+    st.markdown(
+        f"""
+        <div class="glass-card">
+            <div class="kpi-label">Project &amp; Team Overview</div>
+            <h3 style="margin: 0.15rem 0 0.25rem 0; color: #F8FAFC;">🛡️ BaitLens</h3>
+            <div style="color: #38BDF8; font-weight: 600; margin-bottom: 0.45rem;">
+                See the bait before you click.
+            </div>
+            <div style="color: #CBD5E1; font-size: 0.94rem;">
+                <strong>Team Name:</strong> {html.escape(TEAM_NAME)}
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    st.subheader("Team Members & Team Contributions")
+
+    row1_cols = st.columns(3)
+    for col, member in zip(row1_cols, TEAM_MEMBERS[:3]):
+        with col:
+            _render_member_card(member)
+
+    row2_cols = st.columns(2)
+    for col, member in zip(row2_cols, TEAM_MEMBERS[3:]):
+        with col:
+            _render_member_card(member)
+
+    st.subheader("About Team")
     st.markdown(
         """
+        <div class="glass-card">
+            <p style="margin: 0; color: #E2E8F0; line-height: 1.6;">
+                The BaitLens Development Team collaboratively designed, developed, tested,
+                documented, and presented this project as part of a cybersecurity awareness
+                and threat-detection initiative.
+            </p>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+def render_footer() -> None:
+    """Render the professional BaitLens footer with team attribution."""
+    member_line = " | ".join(member["name"] for member in TEAM_MEMBERS)
+    st.markdown(
+        f"""
         <div class="baitlens-footer">
+            <strong>Developed by: {html.escape(TEAM_NAME)}</strong><br>
+            <span>Members: {html.escape(member_line)}</span><br><br>
             <strong>Built with Python, Streamlit and Explainable Security Analytics.</strong><br>
             BaitLens is an educational cybersecurity awareness platform and does not replace
             professional threat intelligence solutions.

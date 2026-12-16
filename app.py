@@ -18,12 +18,15 @@ from core.report_generator import generate_text_report
 from core.scoring_engine import calculate_final_score
 from core.url_analyzer import analyze_url
 from ui.components import (
+    TEAM_MEMBERS,
+    TEAM_NAME,
     render_cyber_risk_meter,
     render_domain_intelligence,
     render_footer,
     render_hero_header,
     render_security_awareness_center,
     render_social_engineering_tactics,
+    render_team_tab,
     render_threat_dashboard,
     render_threat_timeline,
 )
@@ -105,6 +108,13 @@ def _render_sidebar() -> None:
         st.subheader("Tech Stack")
         for tech in ("Python", "Streamlit", "tldextract", "validators", "requests"):
             st.write(f"- {tech}")
+
+        st.divider()
+        st.subheader("Team Information")
+        st.write(f"**{TEAM_NAME}**")
+        st.write("Members:")
+        for member in TEAM_MEMBERS:
+            st.write(f"• {member['name']}")
 
 
 def _render_analysis_details(
@@ -376,12 +386,13 @@ def main() -> None:
     _render_sidebar()
     render_hero_header()
 
-    tab_url, tab_msg, tab_dash, tab_aware, tab_how = st.tabs(
+    tab_url, tab_msg, tab_dash, tab_aware, tab_team, tab_how = st.tabs(
         [
             "🔍 URL Analyzer",
             "💬 Message Analyzer",
             "📊 Threat Dashboard",
             "🎓 Security Awareness",
+            "👥 Team",
             "⚙️ How It Works",
         ]
     )
@@ -401,6 +412,9 @@ def main() -> None:
 
     with tab_aware:
         render_security_awareness_center()
+
+    with tab_team:
+        render_team_tab()
 
     with tab_how:
         _render_how_it_works_tab()
