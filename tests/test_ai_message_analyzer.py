@@ -133,7 +133,7 @@ def test_azure_openai_and_gemini_providers(monkeypatch) -> None:
 
     monkeypatch.setattr(
         "core.ai_message_analyzer.get_configured_provider",
-        lambda: {"provider": "gemini", "api_key": "gem", "model": "gemini-2.5-flash"},
+        lambda: {"provider": "gemini", "api_key": "gem", "model": "gemini-3.5-flash-lite"},
     )
     gem_resp = MagicMock()
     gem_resp.json.return_value = {"candidates": [{"content": {"parts": [{"text": _sample_ai_payload()}]}}]}

@@ -8,6 +8,7 @@ explainable evidence snippets and safe offline fallback.
 
 import json
 import os
+from pathlib import Path
 import re
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -15,6 +16,8 @@ import requests
 from dotenv import load_dotenv
 
 from core.input_parser import extract_urls
+
+_ENV_PATH = Path(__file__).resolve().parent.parent / ".env"
 
 AI_CLASSIFICATIONS: Tuple[str, ...] = (
     "SAFE",
@@ -118,7 +121,7 @@ def get_configured_provider() -> Dict[str, str]:
         2. OpenAI GPT (OPENAI_API_KEY)
         3. Google Gemini (GEMINI_API_KEY)
     """
-    load_dotenv(override=False)
+    load_dotenv(dotenv_path=_ENV_PATH, override=False)
 
     azure_key = os.getenv("AZURE_OPENAI_KEY", "").strip()
     azure_endpoint = os.getenv("AZURE_OPENAI_ENDPOINT", "").strip().rstrip("/")
@@ -144,7 +147,7 @@ def get_configured_provider() -> Dict[str, str]:
         return {
             "provider": "gemini",
             "api_key": gemini_key,
-            "model": os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip() or "gemini-2.5-flash",
+            "model": os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip() or "gemini-3.5-flash-lite",
         }
 
     return {"provider": "none"}
@@ -218,12 +221,15 @@ def _call_openai(cfg: Dict[str, str], message: str) -> str:
 
 
 def _call_gemini(cfg: Dict[str, str], message: str) -> str:
-    """Invoke Google Gemini generateContent REST API."""
+    """Invoke Google Gemini generateContent REST API using header auth."""
     url = (
         f"https://generativelanguage.googleapis.com/v1beta/models/"
-        f"{cfg['model']}:generateContent?key={cfg['api_key']}"
+        f"{cfg['model']}:generateContent"
     )
-    headers = {"Content-Type": "application/json"}
+    headers = {
+        "Content-Type": "application/json",
+        "x-goog-api-key": cfg["api_key"],
+    }
     payload = {
         "system_instruction": {"parts": [{"text": SYSTEM_PROMPT}]},
         "contents": [{"role": "user", "parts": [{"text": build_user_prompt(message)}]}],
