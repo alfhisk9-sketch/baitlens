@@ -2,7 +2,7 @@
 app.py
 
 Streamlit entry point for BaitLens ("See the bait before you click.") —
-an explainable phishing, scam, and threat analysis platform.
+an explainable phishing, scam, and threat analysis SaaS platform.
 """
 
 from datetime import datetime
@@ -18,14 +18,17 @@ from core.report_generator import generate_text_report
 from core.scoring_engine import calculate_final_score
 from core.url_analyzer import analyze_url
 from ui.components import (
+    ASSETS_DIR,
     TEAM_MEMBERS,
     TEAM_NAME,
     render_cyber_risk_meter,
     render_domain_intelligence,
     render_footer,
-    render_hero_header,
+    render_hero_section,
+    render_section_heading,
     render_security_awareness_center,
     render_social_engineering_tactics,
+    render_suspicious_keywords,
     render_team_tab,
     render_threat_dashboard,
     render_threat_timeline,
@@ -40,15 +43,31 @@ _DEMO_SCAM_MESSAGE = (
     "Verify your password immediately."
 )
 
+_NAV_PAGES = (
+    ("URL Analyzer", "nav_url_btn"),
+    ("Message Analyzer", "nav_msg_btn"),
+    ("Threat Dashboard", "nav_dash_btn"),
+    ("Security Awareness", "nav_aware_btn"),
+    ("Team", "nav_team_btn"),
+    ("How It Works", "nav_how_btn"),
+)
+
 
 def _init_session_state() -> None:
     """Initialize required Streamlit session state containers."""
+    if "active_view" not in st.session_state:
+        st.session_state["active_view"] = "URL Analyzer"
     if "scan_history" not in st.session_state:
         st.session_state["scan_history"] = []
     if "last_url_scan" not in st.session_state:
         st.session_state["last_url_scan"] = None
     if "last_message_scan" not in st.session_state:
         st.session_state["last_message_scan"] = None
+
+
+def _set_active_view(page_name: str) -> None:
+    """Switch the active SaaS workspace view."""
+    st.session_state["active_view"] = page_name
 
 
 def _record_scan(scan_type: str, raw_target: str, results: Dict[str, Any]) -> None:
@@ -72,49 +91,69 @@ def _record_scan(scan_type: str, raw_target: str, results: Dict[str, Any]) -> No
 
 def _load_url_demo(sample_url: str) -> None:
     """Populate the URL input field with a demo URL and trigger analysis."""
+    st.session_state["active_view"] = "URL Analyzer"
     st.session_state["url_analyzer_input"] = sample_url
     st.session_state["auto_run_url"] = True
 
 
 def _load_message_demo(sample_message: str) -> None:
     """Populate the message text area with a demo scam message and trigger analysis."""
+    st.session_state["active_view"] = "Message Analyzer"
     st.session_state["message_analyzer_input"] = sample_message
     st.session_state["auto_run_message"] = True
 
 
 def _render_sidebar() -> None:
-    """Render the BaitLens sidebar with project details, live stats, and tech stack."""
+    """Render a clean, minimal cybersecurity sidebar."""
     with st.sidebar:
-        st.title("🛡️ BaitLens")
-        st.caption("See the bait before you click.")
+        logo_path = ASSETS_DIR / "baitlens-logo.png"
+        if logo_path.exists():
+            st.image(str(logo_path), width=92)
 
-        history = st.session_state.get("scan_history", [])
-        st.metric("Session Scans", len(history))
-
-        st.subheader("About")
-        st.write(
-            "BaitLens is an explainable phishing, scam, and threat analysis "
-            "platform built for transparent URL inspection and social-engineering "
-            "detection—with zero databases, auth, or paid APIs."
+        st.markdown(
+            """
+            <div class="sidebar-brand-title">BaitLens</div>
+            <div class="sidebar-brand-sub">Cybersecurity Threat Analysis Platform</div>
+            """,
+            unsafe_allow_html=True,
         )
 
-        st.subheader("Verdict Scale")
-        st.write("- 🛡️ Safe: 0–20")
-        st.write("- 🟡 Low Risk: 21–40")
-        st.write("- ⚠️ Suspicious: 41–60")
-        st.write("- 🚨 High Risk: 61–80")
-        st.write("- ☠️ Likely Scam: 81–100")
+        st.divider()
+        st.subheader("Session Statistics")
+        history = st.session_state.get("scan_history", [])
+        high_risk = sum(1 for item in history if item.get("score", 0) >= 61)
+        stat_c1, stat_c2 = st.columns(2)
+        stat_c1.metric("Scans", len(history))
+        stat_c2.metric("High Risk", high_risk)
 
-        st.subheader("Tech Stack")
-        for tech in ("Python", "Streamlit", "tldextract", "validators", "requests"):
-            st.write(f"- {tech}")
+        st.divider()
+        st.subheader("Navigation Information")
+        st.caption(f"Active Workspace: {st.session_state.get('active_view', 'URL Analyzer')}")
+        for page_label, _ in _NAV_PAGES:
+            st.write(f"• {page_label}")
 
         st.divider()
         st.subheader("Team Information")
         st.write(f"**{TEAM_NAME}**")
-        st.write("Members:")
         for member in TEAM_MEMBERS:
             st.write(f"• {member['name']}")
+
+
+def _render_navigation_bar() -> None:
+    """Render the responsive horizontal workspace navigation bar."""
+    active_view = st.session_state.get("active_view", "URL Analyzer")
+    cols = st.columns(len(_NAV_PAGES))
+    for col, (label, btn_key) in zip(cols, _NAV_PAGES):
+        with col:
+            st.button(
+                label,
+                key=btn_key,
+                type="primary" if active_view == label else "secondary",
+                on_click=_set_active_view,
+                args=(label,),
+                width="stretch",
+            )
+    st.divider()
 
 
 def _render_analysis_details(
@@ -124,11 +163,15 @@ def _render_analysis_details(
     report_key: str,
     show_tactics: bool = False,
 ) -> None:
-    """Render Risk Meter, Domain Intelligence, Timeline, Reasons, Advice, and Report Download."""
+    """Render Circular Risk Meter, Domain Intelligence, Tactics, Keywords, Timeline, and Report."""
     render_cyber_risk_meter(results)
 
     if show_tactics:
-        render_social_engineering_tactics(results.get("tactics", []))
+        tactic_col, kw_col = st.columns(2)
+        with tactic_col:
+            render_social_engineering_tactics(results.get("tactics", []))
+        with kw_col:
+            render_suspicious_keywords(results.get("matched_keywords", []))
 
     domain_info = results.get("domain_intelligence") or {}
     if domain_info:
@@ -144,7 +187,7 @@ def _render_analysis_details(
         )
 
     with col_right:
-        st.subheader("Risk Breakdown & Findings")
+        render_section_heading("info", "Risk Breakdown & Findings")
         breakdown = results.get("breakdown", [])
         if breakdown:
             for item in breakdown:
@@ -168,13 +211,13 @@ def _render_analysis_details(
             else:
                 st.write("No explicit safe signals recorded.")
 
-    st.subheader("Security Recommendations")
+    render_section_heading("shield", "Security Recommendations", "#10B981")
     for idx, advice in enumerate(recommendations, start=1):
         st.write(f"{idx}. {advice}")
 
     report_text = generate_text_report(results, raw_input, recommendations)
     st.download_button(
-        label="📄 Download Threat Analysis Report (.txt)",
+        label="Download Threat Analysis Report (.txt)",
         data=report_text,
         file_name=f"baitlens_{report_key}_report.txt",
         mime="text/plain",
@@ -182,36 +225,51 @@ def _render_analysis_details(
     )
 
 
-def _render_url_analyzer_tab() -> None:
-    """Render Tab 1: URL Analyzer."""
-    st.subheader("URL Threat Analyzer")
-    st.write("Paste a suspicious URL or use a quick demo preset to inspect domain intelligence and phishing risks.")
-
-    demo_col1, demo_col2, _ = st.columns([1, 1, 3])
-    with demo_col1:
-        st.button(
-            "🛡️ Safe URL",
-            on_click=_load_url_demo,
-            args=(_DEMO_SAFE_URL,),
-            key="demo_safe_url_btn",
-            width="stretch",
+def _render_url_analyzer_view() -> None:
+    """Render the redesigned URL Analyzer workspace."""
+    intro_col, img_col = st.columns([1.35, 1], gap="large")
+    with intro_col:
+        render_section_heading("link", "URL Threat Analyzer")
+        st.markdown(
+            """
+            <div class="workspace-banner">
+                <p style="margin: 0; color: #CBD5E1; line-height: 1.55;">
+                    Inspect any web address for suspicious TLDs, typosquatting, punycode,
+                    redirect parameters, URL shorteners, and domain intelligence signals.
+                </p>
+            </div>
+            """,
+            unsafe_allow_html=True,
         )
-    with demo_col2:
-        st.button(
-            "🚨 Risky URL",
-            on_click=_load_url_demo,
-            args=(_DEMO_RISKY_URL,),
-            key="demo_risky_url_btn",
-            width="stretch",
-        )
+        demo_col1, demo_col2 = st.columns(2)
+        with demo_col1:
+            st.button(
+                "Safe URL",
+                on_click=_load_url_demo,
+                args=(_DEMO_SAFE_URL,),
+                key="demo_safe_url_btn",
+                width="stretch",
+            )
+        with demo_col2:
+            st.button(
+                "Risky URL",
+                on_click=_load_url_demo,
+                args=(_DEMO_RISKY_URL,),
+                key="demo_risky_url_btn",
+                width="stretch",
+            )
+    with img_col:
+        url_img = ASSETS_DIR / "url-analysis.webp"
+        if url_img.exists():
+            st.image(str(url_img), width="stretch")
 
     url_input = st.text_input(
-        label="Enter URL",
+        label="Target URL",
         placeholder="https://example.com",
         key="url_analyzer_input",
     )
     check_live = st.checkbox(
-        "Check live HTTP redirects (sends a bounded read-only HEAD request)",
+        "Check live HTTP redirects (bounded read-only HEAD request)",
         value=False,
         key="url_live_redirect_toggle",
     )
@@ -247,26 +305,36 @@ def _render_url_analyzer_tab() -> None:
         )
 
 
-def _render_message_analyzer_tab() -> None:
-    """Render Tab 2: Message Analyzer."""
-    st.subheader("Message & Social Engineering Analyzer")
-    st.write(
-        "Paste a suspicious SMS, email, WhatsApp, or social media message—or load "
-        "the demo scam message—to detect manipulation tactics and embedded links."
-    )
-
-    demo_col1, _ = st.columns([1, 4])
-    with demo_col1:
+def _render_message_analyzer_view() -> None:
+    """Render the redesigned Message Analyzer workspace."""
+    intro_col, img_col = st.columns([1.35, 1], gap="large")
+    with intro_col:
+        render_section_heading("mail", "Message & Phishing Analyzer")
+        st.markdown(
+            """
+            <div class="workspace-banner">
+                <p style="margin: 0; color: #CBD5E1; line-height: 1.55;">
+                    Paste suspicious SMS, email, WhatsApp, or social-media messages to
+                    uncover social-engineering tactics, credential lures, and hidden URLs.
+                </p>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
         st.button(
-            "☠️ Scam Message",
+            "Sample Scam Message",
             on_click=_load_message_demo,
             args=(_DEMO_SCAM_MESSAGE,),
             key="demo_scam_msg_btn",
             width="stretch",
         )
+    with img_col:
+        phish_img = ASSETS_DIR / "phishing-detection.webp"
+        if phish_img.exists():
+            st.image(str(phish_img), width="stretch")
 
     message_input = st.text_area(
-        label="Enter Message",
+        label="Suspicious Message",
         placeholder="Paste the full SMS, email, WhatsApp, or chat message here...",
         height=175,
         key="message_analyzer_input",
@@ -323,9 +391,9 @@ def _render_message_analyzer_tab() -> None:
         )
 
 
-def _render_how_it_works_tab() -> None:
-    """Render Tab 5: How It Works."""
-    st.subheader("How BaitLens Works")
+def _render_how_it_works_view() -> None:
+    """Render the How It Works architectural overview workspace."""
+    render_section_heading("info", "How BaitLens Works")
     st.write(
         "BaitLens combines lexical URL inspection, social-engineering heuristics, "
         "and transparent scoring—delivering instant triage without external paid APIs."
@@ -368,56 +436,49 @@ def _render_how_it_works_tab() -> None:
             unsafe_allow_html=True,
         )
 
-    st.subheader("Verdict Thresholds")
+    render_section_heading("chart", "Verdict Thresholds")
     for label, (low, high) in VERDICT_THRESHOLDS.items():
         st.write(f"- **{label}**: {low}–{high}")
 
 
 def main() -> None:
-    """Configure and launch the BaitLens Streamlit application."""
+    """Configure and launch the BaitLens Streamlit SaaS application."""
+    logo_path = ASSETS_DIR / "baitlens-logo.png"
+    page_icon = str(logo_path) if logo_path.exists() else "BaitLens"
+
     st.set_page_config(
         page_title="BaitLens | Threat Analysis Platform",
-        page_icon="🛡️",
+        page_icon=page_icon,
         layout="wide",
     )
 
     _init_session_state()
     apply_cyber_theme()
     _render_sidebar()
-    render_hero_header()
 
-    tab_url, tab_msg, tab_dash, tab_aware, tab_team, tab_how = st.tabs(
-        [
-            "🔍 URL Analyzer",
-            "💬 Message Analyzer",
-            "📊 Threat Dashboard",
-            "🎓 Security Awareness",
-            "👥 Team",
-            "⚙️ How It Works",
-        ]
+    render_hero_section(
+        on_analyze_url=lambda: _set_active_view("URL Analyzer"),
+        on_analyze_message=lambda: _set_active_view("Message Analyzer"),
     )
+    _render_navigation_bar()
 
-    with tab_url:
-        _render_url_analyzer_tab()
-
-    with tab_msg:
-        _render_message_analyzer_tab()
-
-    with tab_dash:
+    active_view = st.session_state.get("active_view", "URL Analyzer")
+    if active_view == "URL Analyzer":
+        _render_url_analyzer_view()
+    elif active_view == "Message Analyzer":
+        _render_message_analyzer_view()
+    elif active_view == "Threat Dashboard":
         render_threat_dashboard(st.session_state.get("scan_history", []))
         if st.session_state.get("scan_history"):
             if st.button("Clear Session Analytics", key="clear_history_btn"):
                 st.session_state["scan_history"] = []
                 st.rerun()
-
-    with tab_aware:
+    elif active_view == "Security Awareness":
         render_security_awareness_center()
-
-    with tab_team:
+    elif active_view == "Team":
         render_team_tab()
-
-    with tab_how:
-        _render_how_it_works_tab()
+    else:
+        _render_how_it_works_view()
 
     render_footer()
 

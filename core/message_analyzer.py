@@ -144,7 +144,7 @@ def analyze_message(
 
     Returns:
         Dictionary containing score, verdict, risk_reasons, safe_signals,
-        breakdown, detected_brands, and tactics.
+        breakdown, detected_brands, tactics, and matched_keywords.
     """
     if not isinstance(text, str) or not text.strip():
         return {
@@ -155,6 +155,7 @@ def analyze_message(
             "breakdown": [],
             "detected_brands": [],
             "tactics": [],
+            "matched_keywords": [],
         }
 
     lowered = text.lower()
@@ -162,7 +163,13 @@ def analyze_message(
     safe_signals: List[str] = []
     breakdown: List[Dict[str, Any]] = []
     tactics: List[str] = []
+    matched_keywords: List[str] = []
     total_points = 0
+
+    def record_keywords(hits: Sequence[str]) -> None:
+        for hit in hits:
+            if hit not in matched_keywords:
+                matched_keywords.append(hit)
 
     def add_signal(signal_name: str, points: int, reason: str) -> None:
         nonlocal total_points
@@ -176,6 +183,7 @@ def analyze_message(
 
     urgency_hits = _match_keywords(lowered, URGENCY_KEYWORDS)
     if urgency_hits:
+        record_keywords(urgency_hits)
         add_tactic("Urgency")
         add_signal(
             "Urgency Language",
@@ -185,6 +193,7 @@ def analyze_message(
 
     threat_hits = _match_keywords(lowered, ACCOUNT_THREAT_KEYWORDS)
     if threat_hits:
+        record_keywords(threat_hits)
         add_tactic("Fear")
         add_signal(
             "Account Threat",
@@ -194,6 +203,7 @@ def analyze_message(
 
     scarcity_hits = _match_keywords(lowered, SCARCITY_KEYWORDS)
     if scarcity_hits:
+        record_keywords(scarcity_hits)
         add_tactic("Scarcity")
         add_signal(
             "Scarcity Tactic",
@@ -203,6 +213,7 @@ def analyze_message(
 
     authority_hits = _match_keywords(lowered, AUTHORITY_KEYWORDS)
     if authority_hits:
+        record_keywords(authority_hits)
         add_tactic("Authority")
         add_signal(
             "Authority Abuse",
@@ -212,6 +223,7 @@ def analyze_message(
 
     credential_hits = _match_keywords(lowered, CREDENTIAL_KEYWORDS)
     if credential_hits:
+        record_keywords(credential_hits)
         add_tactic("Credential Harvesting")
         add_signal(
             "Credential Request",
@@ -221,6 +233,7 @@ def analyze_message(
 
     otp_hits = _match_keywords(lowered, OTP_KEYWORDS)
     if otp_hits:
+        record_keywords(otp_hits)
         add_tactic("Credential Harvesting")
         add_signal(
             "OTP / Verification Code Request",
@@ -237,6 +250,7 @@ def analyze_message(
 
     banking_hits = _match_keywords(lowered, BANKING_SCAM_KEYWORDS)
     if banking_hits:
+        record_keywords(banking_hits)
         add_tactic("Financial Pressure")
         add_signal(
             "Banking / Payment Lure",
@@ -246,6 +260,7 @@ def analyze_message(
 
     pressure_hits = _match_keywords(lowered, FINANCIAL_PRESSURE_KEYWORDS)
     if pressure_hits:
+        record_keywords(pressure_hits)
         add_tactic("Financial Pressure")
         add_signal(
             "Financial Pressure",
@@ -258,6 +273,7 @@ def analyze_message(
     prize_hits = [kw for kw in lottery_prize_hits if kw not in _LOTTERY_INDICATORS]
 
     if lottery_hits:
+        record_keywords(lottery_hits)
         add_tactic("Prize Bait")
         add_signal(
             "Lottery Scam Indicator",
@@ -265,6 +281,7 @@ def analyze_message(
             f"Contains unsolicited lottery/winning claims ({', '.join(lottery_hits[:3])}).",
         )
     elif prize_hits:
+        record_keywords(prize_hits)
         add_tactic("Prize Bait")
         add_signal(
             "Prize / Reward Lure",
@@ -274,6 +291,7 @@ def analyze_message(
 
     crypto_hits = _match_keywords(lowered, CRYPTO_SCAM_KEYWORDS)
     if crypto_hits:
+        record_keywords(crypto_hits)
         add_tactic("Financial Pressure")
         add_signal(
             "Crypto Scam Indicator",
@@ -315,4 +333,5 @@ def analyze_message(
         "breakdown": breakdown,
         "detected_brands": detected_brands,
         "tactics": tactics,
+        "matched_keywords": matched_keywords,
     }

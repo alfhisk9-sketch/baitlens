@@ -231,6 +231,7 @@ def calculate_final_score(
     combined_safe = _deduplicate_strings(list(url_safe) + list(msg_safe))
 
     tactics = list(message_results.get("tactics", [])) if has_message else []
+    matched_keywords = list(message_results.get("matched_keywords", [])) if has_message else []
     domain_intelligence = dict(url_results.get("domain_intelligence", {})) if has_url else {}
 
     threat_category = classify_threat(final_score, combined_breakdown, tactics=tactics)
@@ -252,5 +253,6 @@ def calculate_final_score(
         "risk_reasons": combined_reasons,
         "safe_signals": combined_safe,
         "tactics": tactics,
+        "matched_keywords": matched_keywords,
         "domain_intelligence": domain_intelligence,
     }

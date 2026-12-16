@@ -1,339 +1,20 @@
 """
 ui/components.py
 
-Reusable glassmorphism UI components, risk meter, timelines, charts,
-and Security Awareness Center for BaitLens.
+Reusable SaaS cybersecurity UI components, circular risk meter,
+timelines, analytics dashboard, awareness center, and team cards for BaitLens.
 """
 
 import html
-from typing import Any, Dict, List
+from pathlib import Path
+from typing import Any, Callable, Dict, List
 
 import pandas as pd
 import streamlit as st
 
-_VERDICT_VISUALS: Dict[str, Dict[str, str]] = {
-    "Safe": {
-        "badge": "🛡️ Safe",
-        "dot": "🟢",
-        "color": "#10B981",
-        "bg": "rgba(16, 185, 129, 0.16)",
-        "border": "rgba(16, 185, 129, 0.45)",
-    },
-    "Low Risk": {
-        "badge": "🟡 Low Risk",
-        "dot": "🟡",
-        "color": "#EAB308",
-        "bg": "rgba(234, 179, 8, 0.16)",
-        "border": "rgba(234, 179, 8, 0.45)",
-    },
-    "Suspicious": {
-        "badge": "⚠️ Suspicious",
-        "dot": "🟠",
-        "color": "#F97316",
-        "bg": "rgba(249, 115, 22, 0.16)",
-        "border": "rgba(249, 115, 22, 0.45)",
-    },
-    "High Risk": {
-        "badge": "🚨 High Risk",
-        "dot": "🔴",
-        "color": "#EF4444",
-        "bg": "rgba(239, 68, 68, 0.16)",
-        "border": "rgba(239, 68, 68, 0.45)",
-    },
-    "Likely Scam": {
-        "badge": "☠️ Likely Scam",
-        "dot": "☠️",
-        "color": "#F43F5E",
-        "bg": "rgba(244, 63, 94, 0.20)",
-        "border": "rgba(244, 63, 94, 0.55)",
-    },
-}
+from ui.icons import svg_icon
 
-
-def get_verdict_style(verdict: str) -> Dict[str, str]:
-    """Return display metadata (colors, badge, dot) for a verdict label."""
-    return _VERDICT_VISUALS.get(verdict, _VERDICT_VISUALS["Suspicious"])
-
-
-def render_hero_header() -> None:
-    """Render the glassmorphism BaitLens hero header."""
-    st.markdown(
-        """
-        <div class="hero-banner">
-            <div class="hero-title">🛡️ BaitLens</div>
-            <div class="hero-tagline">See the bait before you click.</div>
-            <p class="hero-subtitle">
-                Explainable Phishing, Scam &amp; Threat Analysis Platform — inspect URLs,
-                dissect social-engineering tactics, and visualize risk signals in real time.
-            </p>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-
-
-def render_cyber_risk_meter(results: Dict[str, Any]) -> None:
-    """Render the Cyber Risk Meter and 4 KPI summary cards."""
-    score = int(results.get("score", 0))
-    verdict = str(results.get("verdict", "Safe"))
-    confidence = int(results.get("confidence", 80))
-    category = html.escape(str(results.get("threat_category", "Safe")))
-    severity = html.escape(str(results.get("severity", "Low")))
-
-    style = get_verdict_style(verdict)
-    fill_width = max(4, min(score, 100)) if score > 0 else 2
-
-    st.markdown(
-        f"""
-        <div class="risk-meter-card" style="border: 1px solid {style['border']};">
-            <div class="risk-meter-top">
-                <div>
-                    <div class="kpi-label">Cyber Risk Meter</div>
-                    <div class="risk-score-large" style="color: {style['color']};">
-                        {style['dot']} {score}/100
-                    </div>
-                </div>
-                <div class="risk-verdict-pill"
-                     style="background: {style['bg']}; color: {style['color']}; border: 1px solid {style['border']};">
-                    {html.escape(style['badge'])}
-                </div>
-            </div>
-            <div class="meter-track">
-                <div class="meter-fill"
-                     style="width: {fill_width}%; background: {style['color']};"></div>
-            </div>
-        </div>
-
-        <div class="kpi-grid">
-            <div class="kpi-card">
-                <div class="kpi-label">Risk Score</div>
-                <div class="kpi-value" style="color: {style['color']};">{score} / 100</div>
-            </div>
-            <div class="kpi-card">
-                <div class="kpi-label">Confidence</div>
-                <div class="kpi-value" style="color: #38BDF8;">{confidence}%</div>
-            </div>
-            <div class="kpi-card">
-                <div class="kpi-label">Threat Category</div>
-                <div class="kpi-value">{category}</div>
-            </div>
-            <div class="kpi-card">
-                <div class="kpi-label">Severity</div>
-                <div class="kpi-value">{severity}</div>
-            </div>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-
-
-def render_threat_timeline(breakdown: List[Dict[str, Any]], final_score: int) -> None:
-    """Render the visual 'Why This Was Flagged' stacked analysis timeline."""
-    st.subheader("Why This Was Flagged — Threat Timeline")
-    if not breakdown:
-        st.markdown(
-            """
-            <div class="glass-card">
-                <strong>No Risk Triggers Fired</strong> — All evaluated indicators remained within safe baselines.
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-        return
-
-    steps_html: List[str] = []
-    for idx, item in enumerate(breakdown, start=1):
-        points = int(item.get("points", 0))
-        signal = html.escape(str(item.get("signal", "Unknown Signal")))
-        steps_html.append(
-            f"""
-            <div class="timeline-step">
-                <span class="timeline-points">+{points}</span>
-                <span>Step {idx}: {signal}</span>
-            </div>
-            """
-        )
-
-    steps_html.append(
-        f"""
-        <div class="timeline-final">
-            <span>Final Computed Risk Score</span>
-            <span>{final_score} / 100</span>
-        </div>
-        """
-    )
-
-    st.markdown("".join(steps_html), unsafe_allow_html=True)
-
-
-def render_domain_intelligence(domain_info: Dict[str, Any]) -> None:
-    """Render the Domain Intelligence Panel for URL scans."""
-    if not domain_info:
-        return
-
-    st.subheader("Domain Intelligence")
-    https_status = "Yes (Encrypted)" if domain_info.get("https") else "No (Unencrypted HTTP)"
-    ip_used = "Yes" if domain_info.get("ip_address_used") else "No"
-    shortener = "Detected" if domain_info.get("shortener_detected") else "No"
-    typosquat = (
-        f"Detected ({domain_info.get('typosquatted_brand')})"
-        if domain_info.get("typosquatting_detected")
-        else "None"
-    )
-    keywords = ", ".join(domain_info.get("suspicious_keywords") or []) or "None"
-    ext_val = domain_info.get("file_extension") or "None"
-
-    fields = [
-        ("Domain", str(domain_info.get("domain", "N/A"))),
-        ("Registered Domain", str(domain_info.get("registered_domain", "N/A"))),
-        ("TLD", str(domain_info.get("tld", "N/A"))),
-        ("Risk Level", str(domain_info.get("risk_level", "N/A"))),
-        ("HTTPS Status", https_status),
-        ("Subdomains", str(domain_info.get("subdomain_count", 0))),
-        ("IP Address Usage", ip_used),
-        ("Shortener Detection", shortener),
-        ("Typosquatting", typosquat),
-        ("Suspicious Keywords", keywords),
-        ("Query Parameters", str(domain_info.get("parameter_count", 0))),
-        ("Encoded Sequences", str(domain_info.get("encoded_sequences", 0))),
-        ("File Extension", str(ext_val)),
-        ("Domain Age", str(domain_info.get("domain_age", "Unavailable"))),
-    ]
-
-    cards = [
-        f"""
-        <div class="domain-item">
-            <div class="domain-key">{html.escape(label)}</div>
-            <div class="domain-val">{html.escape(value)}</div>
-        </div>
-        """
-        for label, value in fields
-    ]
-    st.markdown(f'<div class="domain-grid">{"".join(cards)}</div>', unsafe_allow_html=True)
-
-
-def render_social_engineering_tactics(tactics: List[str]) -> None:
-    """Render detected social-engineering tactics as cyber badges."""
-    st.subheader("Threat Tactics Used")
-    if not tactics:
-        st.info("No manipulative social-engineering tactics detected.")
-        return
-
-    chips = "".join(
-        f'<span class="tactic-chip">✓ {html.escape(tactic)}</span>'
-        for tactic in tactics
-    )
-    st.markdown(f'<div class="glass-card">{chips}</div>', unsafe_allow_html=True)
-
-
-def render_threat_dashboard(history: List[Dict[str, Any]]) -> None:
-    """Render the Threat Intelligence & Risk Visualization Dashboard tab."""
-    st.subheader("Threat Intelligence Dashboard")
-    st.write("Live session analytics across all URL and message scans performed in this session.")
-
-    if not history:
-        st.info(
-            "No scans recorded yet. Run an analysis in the URL Analyzer or Message Analyzer "
-            "tab to populate real-time threat metrics and charts."
-        )
-        return
-
-    df = pd.DataFrame(history)
-    total_scans = len(df)
-    urls_analyzed = int((df["scan_type"] == "URL").sum())
-    messages_analyzed = int((df["scan_type"] == "Message").sum())
-    avg_risk = round(float(df["score"].mean()), 1)
-    high_risk_count = int((df["score"] >= 61).sum())
-    most_common_threat = str(df["threat_category"].mode().iloc[0])
-
-    c1, c2, c3 = st.columns(3)
-    c1.metric("Total Scans", total_scans)
-    c2.metric("URLs Analyzed", urls_analyzed)
-    c3.metric("Messages Analyzed", messages_analyzed)
-
-    c4, c5, c6 = st.columns(3)
-    c4.metric("Average Risk Score", f"{avg_risk} / 100")
-    c5.metric("High-Risk Detections", high_risk_count)
-    c6.metric("Most Common Threat", most_common_threat)
-
-    st.divider()
-    chart_col1, chart_col2 = st.columns(2)
-
-    with chart_col1:
-        st.subheader("Threat Distribution (By Verdict)")
-        verdict_counts = df["verdict"].value_counts()
-        st.bar_chart(verdict_counts)
-
-    with chart_col2:
-        st.subheader("Category Frequency")
-        category_counts = df["threat_category"].value_counts()
-        st.bar_chart(category_counts)
-
-    st.subheader("Risk Score Trend Over Scans")
-    trend_df = df[["score"]].reset_index(drop=True)
-    trend_df.index = trend_df.index + 1
-    st.line_chart(trend_df)
-
-    with st.expander("Recent Scan Log", expanded=False):
-        display_df = df[["timestamp", "scan_type", "target_preview", "score", "confidence", "verdict", "threat_category"]]
-        st.dataframe(display_df, width="stretch", hide_index=True)
-
-
-def render_security_awareness_center() -> None:
-    """Render the Security Awareness Center educational tab."""
-    st.subheader("Security Awareness Center")
-    st.write("Learn how attackers craft digital bait and how to spot threats before clicking.")
-
-    sections = [
-        (
-            "🎣 1. What is Phishing?",
-            "Phishing is a deceptive attack where criminals impersonate trusted organizations "
-            "(banks, cloud providers, delivery services) through emails, SMS, or chat links to "
-            "steal passwords, payment cards, or session access.",
-            "Always inspect the actual registered domain—not just the display name or subdomain.",
-        ),
-        (
-            "🔤 2. What is Typosquatting?",
-            "Typosquatting (URL hijacking) registers lookalike domains that mimic trusted brands "
-            "using small spelling swaps or lookalike characters (e.g., paypa1.com or g00gle-verify.xyz).",
-            "Bookmark critical banking and login portals instead of following links in messages.",
-        ),
-        (
-            "🔐 3. What is OTP Fraud?",
-            "Attackers trick victims into sharing One-Time Passwords (OTPs), PINs, or CVVs under "
-            "the guise of 'verifying identity', 'blocking fraud', or 'claiming a refund'.",
-            "No legitimate bank or support engineer will ever ask for your OTP, PIN, or seed phrase.",
-        ),
-        (
-            "🧠 4. What is Social Engineering?",
-            "Social engineering manipulates human emotions—fear, urgency, curiosity, greed, or "
-            "respect for authority—so targets bypass logical checks and act impulsively.",
-            "Pause whenever a message demands action 'immediately' or 'within 24 hours'.",
-        ),
-        (
-            "🚩 5. Common Scam Red Flags",
-            "Watch for unencrypted HTTP login pages, high-abuse TLDs (.xyz, .tk, .top), "
-            "shortened URLs hiding destinations, generic greetings ('Dear Customer'), and "
-            "mismatches between the brand named in text and the link domain.",
-            "Check the BaitLens Domain Intelligence panel and Threat Timeline before trusting a link.",
-        ),
-        (
-            "🛡️ 6. Best Cybersecurity Practices",
-            "Enable phishing-resistant Multi-Factor Authentication (MFA), use a password manager "
-            "(which refuses to autofill on lookalike domains), keep software updated, and verify "
-            "unusual requests via an independent phone number or official app.",
-            "Treat every unsolicited link or urgent payment request as untrusted until verified.",
-        ),
-    ]
-
-    col_left, col_right = st.columns(2)
-    for idx, (title, summary, tip) in enumerate(sections):
-        target_col = col_left if idx % 2 == 0 else col_right
-        with target_col:
-            with st.expander(title, expanded=True):
-                st.write(summary)
-                st.info(f"Pro Tip: {tip}")
-
+ASSETS_DIR = Path(__file__).resolve().parent.parent / "assets"
 
 TEAM_NAME = "BaitLens Development Team"
 
@@ -392,6 +73,466 @@ TEAM_MEMBERS: List[Dict[str, Any]] = [
     },
 ]
 
+_VERDICT_VISUALS: Dict[str, Dict[str, str]] = {
+    "Safe": {
+        "icon": "shield",
+        "color": "#10B981",
+        "bg": "rgba(16, 185, 129, 0.16)",
+        "border": "rgba(16, 185, 129, 0.45)",
+    },
+    "Low Risk": {
+        "icon": "info",
+        "color": "#EAB308",
+        "bg": "rgba(234, 179, 8, 0.16)",
+        "border": "rgba(234, 179, 8, 0.45)",
+    },
+    "Suspicious": {
+        "icon": "warning",
+        "color": "#F97316",
+        "bg": "rgba(249, 115, 22, 0.16)",
+        "border": "rgba(249, 115, 22, 0.45)",
+    },
+    "High Risk": {
+        "icon": "warning",
+        "color": "#EF4444",
+        "bg": "rgba(239, 68, 68, 0.16)",
+        "border": "rgba(239, 68, 68, 0.45)",
+    },
+    "Likely Scam": {
+        "icon": "lock",
+        "color": "#991B1B",
+        "accent": "#F87171",
+        "bg": "rgba(153, 27, 27, 0.28)",
+        "border": "rgba(220, 38, 38, 0.60)",
+    },
+}
+
+
+def render_section_heading(icon_name: str, title: str, color: str = "#38BDF8") -> None:
+    """Render a consistent section heading paired with an inline SVG icon."""
+    st.markdown(
+        f'<div class="section-heading">{svg_icon(icon_name, 20, color)}<span>{html.escape(title)}</span></div>',
+        unsafe_allow_html=True,
+    )
+
+
+def get_verdict_style(verdict: str, score: int = 0) -> Dict[str, str]:
+    """Return display colors and icon metadata mapped to score risk levels."""
+    if score <= 20:
+        return _VERDICT_VISUALS["Safe"]
+    if score <= 40:
+        return _VERDICT_VISUALS["Low Risk"]
+    if score <= 60:
+        return _VERDICT_VISUALS["Suspicious"]
+    if score <= 80:
+        return _VERDICT_VISUALS["High Risk"]
+    return _VERDICT_VISUALS["Likely Scam"]
+
+
+def render_hero_section(
+    on_analyze_url: Callable[[], None],
+    on_analyze_message: Callable[[], None],
+) -> None:
+    """Render the two-column SaaS hero header with illustration and CTA buttons."""
+    col_left, col_right = st.columns([1.25, 1], gap="large")
+
+    with col_left:
+        st.markdown(
+            f"""
+            <div class="hero-left-card">
+                <div class="hero-eyebrow">
+                    {svg_icon("shield", 14, "#38BDF8")}
+                    <span>Cybersecurity Threat Intelligence</span>
+                </div>
+                <h1 class="hero-brand">BAITLENS</h1>
+                <div class="hero-tagline">See the bait before you click.</div>
+                <div class="hero-subheadline">Explainable Phishing &amp; Scam Detection Platform</div>
+                <p class="hero-desc">
+                    Analyze suspicious URLs and messages, understand cybersecurity risks,
+                    and receive actionable security guidance.
+                </p>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+        btn_col1, btn_col2 = st.columns(2)
+        with btn_col1:
+            st.button(
+                "Analyze URL",
+                type="primary",
+                on_click=on_analyze_url,
+                key="hero_analyze_url_btn",
+                width="stretch",
+            )
+        with btn_col2:
+            st.button(
+                "Analyze Message",
+                on_click=on_analyze_message,
+                key="hero_analyze_msg_btn",
+                width="stretch",
+            )
+
+    with col_right:
+        hero_img = ASSETS_DIR / "hero-cybersecurity.webp"
+        if hero_img.exists():
+            st.image(str(hero_img), width="stretch")
+
+
+def render_cyber_risk_meter(results: Dict[str, Any]) -> None:
+    """Render the circular CSS Cyber Risk Meter and 4 KPI summary cards."""
+    score = max(0, min(100, int(results.get("score", 0))))
+    verdict = str(results.get("verdict", "Safe"))
+    confidence = int(results.get("confidence", 80))
+    category = html.escape(str(results.get("threat_category", "Safe")))
+    severity = html.escape(str(results.get("severity", "Low")))
+
+    style = get_verdict_style(verdict, score=score)
+    ring_color = style["color"]
+    text_color = style.get("accent", ring_color)
+    degrees = int(round((score / 100) * 360))
+    fill_width = max(4, score) if score > 0 else 2
+
+    st.markdown(
+        f"""
+        <div class="risk-meter-card" style="border: 1px solid {style['border']};">
+            <div class="circular-gauge"
+                 style="background: conic-gradient({ring_color} {degrees}deg, rgba(30, 41, 59, 0.9) {degrees}deg 360deg);">
+                <div class="circular-gauge-core">
+                    <div class="gauge-score-num" style="color: {text_color};">{score}</div>
+                    <div class="gauge-score-sub">of 100</div>
+                </div>
+            </div>
+            <div class="risk-meter-meta">
+                <div class="kpi-label">Cyber Risk Meter</div>
+                <div class="risk-verdict-pill"
+                     style="background: {style['bg']}; color: {text_color}; border: 1px solid {style['border']};">
+                    {svg_icon(style['icon'], 17, text_color)}
+                    <span>{html.escape(verdict)} — {score}/100</span>
+                </div>
+                <div style="color: #CBD5E1; font-size: 0.9rem; margin-bottom: 0.35rem;">
+                    Threat Classification: <strong>{category}</strong> &middot;
+                    Confidence: <strong>{confidence}%</strong> &middot;
+                    Severity: <strong>{severity}</strong>
+                </div>
+                <div class="meter-track">
+                    <div class="meter-fill" style="width: {fill_width}%; background: {ring_color};"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="kpi-grid">
+            <div class="kpi-card">
+                <div class="kpi-label">Risk Score</div>
+                <div class="kpi-value" style="color: {text_color};">{score} / 100</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Confidence Score</div>
+                <div class="kpi-value" style="color: #38BDF8;">{confidence}%</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Threat Classification</div>
+                <div class="kpi-value">{category}</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Severity Level</div>
+                <div class="kpi-value">{severity}</div>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+def render_threat_timeline(breakdown: List[Dict[str, Any]], final_score: int) -> None:
+    """Render the visual 'Why This Was Flagged' stacked analysis timeline."""
+    render_section_heading("chart", "Why This Was Flagged — Threat Timeline")
+    if not breakdown:
+        st.markdown(
+            f"""
+            <div class="glass-card">
+                {svg_icon("check", 16, "#10B981")}
+                <strong style="margin-left: 0.4rem;">No Risk Triggers Fired</strong> — All evaluated indicators remained within safe baselines.
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+        return
+
+    steps_html: List[str] = []
+    for idx, item in enumerate(breakdown, start=1):
+        points = int(item.get("points", 0))
+        signal = html.escape(str(item.get("signal", "Unknown Signal")))
+        steps_html.append(
+            f"""
+            <div class="timeline-step">
+                <span class="timeline-points">+{points}</span>
+                <span>Step {idx}: {signal}</span>
+            </div>
+            """
+        )
+
+    steps_html.append(
+        f"""
+        <div class="timeline-final">
+            <span>Final Computed Risk Score</span>
+            <span>{final_score} / 100</span>
+        </div>
+        """
+    )
+
+    st.markdown("".join(steps_html), unsafe_allow_html=True)
+
+
+def render_domain_intelligence(domain_info: Dict[str, Any]) -> None:
+    """Render the Domain Intelligence Panel for URL scans."""
+    if not domain_info:
+        return
+
+    render_section_heading("link", "Domain Intelligence")
+    https_status = "Yes (Encrypted)" if domain_info.get("https") else "No (Unencrypted HTTP)"
+    ip_used = "Yes" if domain_info.get("ip_address_used") else "No"
+    shortener = "Detected" if domain_info.get("shortener_detected") else "No"
+    typosquat = (
+        f"Detected ({domain_info.get('typosquatted_brand')})"
+        if domain_info.get("typosquatting_detected")
+        else "None"
+    )
+    keywords = ", ".join(domain_info.get("suspicious_keywords") or []) or "None"
+    ext_val = domain_info.get("file_extension") or "None"
+
+    fields = [
+        ("Domain", str(domain_info.get("domain", "N/A"))),
+        ("Registered Domain", str(domain_info.get("registered_domain", "N/A"))),
+        ("TLD", str(domain_info.get("tld", "N/A"))),
+        ("Risk Level", str(domain_info.get("risk_level", "N/A"))),
+        ("HTTPS Status", https_status),
+        ("Subdomains", str(domain_info.get("subdomain_count", 0))),
+        ("IP Address Usage", ip_used),
+        ("Shortener Detection", shortener),
+        ("Typosquatting", typosquat),
+        ("Suspicious Keywords", keywords),
+        ("Query Parameters", str(domain_info.get("parameter_count", 0))),
+        ("Encoded Sequences", str(domain_info.get("encoded_sequences", 0))),
+        ("File Extension", str(ext_val)),
+        ("Domain Age", str(domain_info.get("domain_age", "Unavailable"))),
+    ]
+
+    cards = [
+        f"""
+        <div class="domain-item">
+            <div class="domain-key">{html.escape(label)}</div>
+            <div class="domain-val">{html.escape(value)}</div>
+        </div>
+        """
+        for label, value in fields
+    ]
+    st.markdown(f'<div class="domain-grid">{"".join(cards)}</div>', unsafe_allow_html=True)
+
+
+def render_social_engineering_tactics(tactics: List[str]) -> None:
+    """Render detected social-engineering tactics as warning badges."""
+    render_section_heading("warning", "Social Engineering Tactics", "#F59E0B")
+    if not tactics:
+        st.info("No manipulative social-engineering tactics detected.")
+        return
+
+    chips = "".join(
+        f'<span class="tactic-chip">{svg_icon("warning", 13, "#FCD34D")} {html.escape(tactic)}</span>'
+        for tactic in tactics
+    )
+    st.markdown(f'<div class="glass-card">{chips}</div>', unsafe_allow_html=True)
+
+
+def render_suspicious_keywords(keywords: List[str]) -> None:
+    """Render suspicious keywords detected in a message."""
+    render_section_heading("search", "Suspicious Keywords", "#F87171")
+    if not keywords:
+        st.info("No suspicious scam keywords matched in the message.")
+        return
+
+    chips = "".join(
+        f'<span class="keyword-chip">{html.escape(kw)}</span>'
+        for kw in keywords
+    )
+    st.markdown(f'<div class="glass-card">{chips}</div>', unsafe_allow_html=True)
+
+
+def render_threat_dashboard(history: List[Dict[str, Any]]) -> None:
+    """Render the Threat Intelligence & Risk Visualization Dashboard."""
+    header_col, img_col = st.columns([1.4, 1], gap="large")
+    with header_col:
+        render_section_heading("chart", "Threat Intelligence Dashboard")
+        st.markdown(
+            """
+            <div class="workspace-banner">
+                <p style="margin: 0; color: #CBD5E1; line-height: 1.55;">
+                    Real-time cybersecurity monitoring across all URL and message scans
+                    executed during this active session. Metrics update automatically as
+                    new artifacts are analyzed.
+                </p>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+    with img_col:
+        dash_img = ASSETS_DIR / "threat-dashboard.webp"
+        if dash_img.exists():
+            st.image(str(dash_img), width="stretch")
+
+    if not history:
+        st.info(
+            "No scans recorded yet. Analyze a URL or message to populate real-time "
+            "Threat Distribution, Risk Trend, and Threat Category telemetry."
+        )
+        return
+
+    df = pd.DataFrame(history)
+    total_scans = len(df)
+    urls_analyzed = int((df["scan_type"] == "URL").sum())
+    messages_analyzed = int((df["scan_type"] == "Message").sum())
+    high_risk_count = int((df["score"] >= 61).sum())
+
+    st.markdown(
+        f"""
+        <div class="kpi-grid">
+            <div class="kpi-card">
+                <div class="kpi-label">Total Scans</div>
+                <div class="kpi-value" style="color: #38BDF8;">{total_scans}</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">URLs Analyzed</div>
+                <div class="kpi-value">{urls_analyzed}</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Messages Analyzed</div>
+                <div class="kpi-value">{messages_analyzed}</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">High Risk Detections</div>
+                <div class="kpi-value" style="color: #EF4444;">{high_risk_count}</div>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    chart_col1, chart_col2 = st.columns(2)
+    with chart_col1:
+        render_section_heading("chart", "Threat Distribution")
+        verdict_counts = df["verdict"].value_counts()
+        st.bar_chart(verdict_counts, color="#38BDF8")
+
+    with chart_col2:
+        render_section_heading("shield", "Threat Categories")
+        category_counts = df["threat_category"].value_counts()
+        st.bar_chart(category_counts, color="#A78BFA")
+
+    render_section_heading("chart", "Risk Trend")
+    trend_df = df[["score"]].reset_index(drop=True)
+    trend_df.index = trend_df.index + 1
+    st.line_chart(trend_df, color="#00D4FF")
+
+    with st.expander("Session Scan Log", expanded=False):
+        display_df = df[
+            [
+                "timestamp",
+                "scan_type",
+                "target_preview",
+                "score",
+                "confidence",
+                "verdict",
+                "threat_category",
+            ]
+        ]
+        st.dataframe(display_df, width="stretch", hide_index=True)
+
+
+def render_security_awareness_center() -> None:
+    """Render the redesigned Security Awareness Center with illustration and cards."""
+    header_col, img_col = st.columns([1.4, 1], gap="large")
+    with header_col:
+        render_section_heading("shield", "Security Awareness Center")
+        st.markdown(
+            """
+            <div class="workspace-banner">
+                <p style="margin: 0; color: #CBD5E1; line-height: 1.55;">
+                    Explore how phishing, typosquatting, OTP fraud, and financial scams
+                    operate—and learn practical habits to stop social-engineering attacks
+                    before you click.
+                </p>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+    with img_col:
+        aware_img = ASSETS_DIR / "security-awareness.webp"
+        if aware_img.exists():
+            st.image(str(aware_img), width="stretch")
+
+    sections = [
+        (
+            "link",
+            "1. Phishing",
+            "Phishing attacks impersonate trusted brands, banks, or cloud providers via "
+            "email, SMS, or messaging links to harvest login credentials and session access.",
+            "Inspect the registered domain carefully rather than trusting display names.",
+        ),
+        (
+            "search",
+            "2. Typosquatting",
+            "Typosquatting registers lookalike domains using slight spelling changes or "
+            "homoglyphs (such as paypa1.com or g00gle-verify.xyz) to deceive quick glances.",
+            "Bookmark critical portals instead of opening login links inside messages.",
+        ),
+        (
+            "lock",
+            "3. OTP Fraud",
+            "Attackers pressure victims into sharing One-Time Passwords (OTPs), PINs, or CVVs "
+            "by claiming an account will be blocked or a refund is waiting.",
+            "Legitimate banks and support teams never ask for OTPs, PINs, or seed phrases.",
+        ),
+        (
+            "warning",
+            "4. Social Engineering",
+            "Social engineering exploits fear, urgency, scarcity, and authority so victims "
+            "react impulsively before verifying the request.",
+            "Pause whenever a message demands action 'immediately' or 'within 24 hours'.",
+        ),
+        (
+            "mail",
+            "5. Financial Scams",
+            "Financial fraud lures use fake invoices, overdue penalties, UPI payment requests, "
+            "crypto airdrops, and unexpected lottery winnings to steal funds.",
+            "Verify billing or payment alerts independently inside your official banking app.",
+        ),
+        (
+            "shield",
+            "6. Cybersecurity Best Practices",
+            "Enable Multi-Factor Authentication (MFA), use a password manager that blocks "
+            "autofill on spoofed domains, and verify unexpected alerts out-of-band.",
+            "Treat unsolicited links and urgent credential prompts as untrusted by default.",
+        ),
+    ]
+
+    col_left, col_right = st.columns(2)
+    for idx, (icon_name, title, summary, tip) in enumerate(sections):
+        target_col = col_left if idx % 2 == 0 else col_right
+        with target_col:
+            st.markdown(
+                f"""
+                <div class="glass-card" style="margin-bottom: 0.35rem;">
+                    <div style="display:flex; align-items:center; gap:0.5rem; font-weight:700; color:#F8FAFC;">
+                        {svg_icon(icon_name, 17, "#38BDF8")}
+                        <span>{html.escape(title)}</span>
+                    </div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+            with st.expander(f"Learn more: {title}", expanded=True):
+                st.write(summary)
+                st.info(f"Pro Tip: {tip}")
+
 
 def _render_member_card(member: Dict[str, Any]) -> None:
     """Render a single cybersecurity-themed team member profile & contribution card."""
@@ -423,11 +564,12 @@ def _render_member_card(member: Dict[str, Any]) -> None:
 
 def render_team_tab() -> None:
     """Render the Team tab with project info, member profile cards, contributions, and About Team."""
+    render_section_heading("users", "Team & Contributors")
     st.markdown(
         f"""
         <div class="glass-card">
             <div class="kpi-label">Project &amp; Team Overview</div>
-            <h3 style="margin: 0.15rem 0 0.25rem 0; color: #F8FAFC;">🛡️ BaitLens</h3>
+            <h3 style="margin: 0.15rem 0 0.25rem 0; color: #F8FAFC;">BaitLens</h3>
             <div style="color: #38BDF8; font-weight: 600; margin-bottom: 0.45rem;">
                 See the bait before you click.
             </div>
@@ -439,7 +581,7 @@ def render_team_tab() -> None:
         unsafe_allow_html=True,
     )
 
-    st.subheader("Team Members & Team Contributions")
+    render_section_heading("shield", "Team Members & Contributions")
 
     row1_cols = st.columns(3)
     for col, member in zip(row1_cols, TEAM_MEMBERS[:3]):
@@ -451,7 +593,7 @@ def render_team_tab() -> None:
         with col:
             _render_member_card(member)
 
-    st.subheader("About Team")
+    render_section_heading("info", "About Team")
     st.markdown(
         """
         <div class="glass-card">

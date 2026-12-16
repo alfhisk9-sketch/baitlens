@@ -1,7 +1,8 @@
 """
 ui/styles.py
 
-Modern dark cybersecurity CSS styling and glassmorphism theme for BaitLens.
+Premium dark cybersecurity SaaS CSS theme, circular risk meter,
+glassmorphism cards, and responsive layout rules for BaitLens.
 """
 
 import streamlit as st
@@ -15,61 +16,135 @@ html, body, [class*="css"] {
 }
 
 .stApp {
-    background: radial-gradient(circle at 12% 10%, rgba(0, 212, 255, 0.08), transparent 36%),
-                radial-gradient(circle at 88% 15%, rgba(16, 185, 129, 0.06), transparent 34%),
-                linear-gradient(180deg, #070B14 0%, #0B1220 100%);
+    background:
+        radial-gradient(circle at 10% 8%, rgba(0, 212, 255, 0.10), transparent 36%),
+        radial-gradient(circle at 88% 12%, rgba(139, 92, 246, 0.09), transparent 34%),
+        linear-gradient(180deg, #050811 0%, #09101E 55%, #060B15 100%);
     color: #E2E8F0;
+    overflow-x: hidden;
+}
+
+.block-container {
+    padding-top: 1.5rem;
+    padding-bottom: 2rem;
+    max-width: 1260px;
 }
 
 section[data-testid="stSidebar"] {
-    background: linear-gradient(180deg, #090E1A 0%, #0D1526 100%);
+    background: linear-gradient(180deg, #070C17 0%, #0B1324 100%);
     border-right: 1px solid rgba(56, 189, 248, 0.16);
 }
 
-.hero-banner {
-    background: rgba(15, 23, 42, 0.68);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
+.stImage img {
+    border-radius: 14px;
     border: 1px solid rgba(56, 189, 248, 0.22);
-    border-radius: 16px;
-    padding: 1.5rem 1.75rem;
-    margin-bottom: 1.25rem;
-    box-shadow: 0 10px 35px rgba(0, 0, 0, 0.35);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    max-width: 100%;
+    height: auto;
 }
 
-.hero-title {
-    font-size: 2.15rem;
+/* Hero Section */
+.hero-left-card {
+    background: rgba(15, 23, 42, 0.66);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(56, 189, 248, 0.24);
+    border-radius: 18px;
+    padding: 1.75rem 1.85rem;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.38);
+    transition: transform 0.25s ease, border-color 0.25s ease;
+}
+
+.hero-left-card:hover {
+    transform: translateY(-2px);
+    border-color: rgba(56, 189, 248, 0.48);
+}
+
+.hero-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.76rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #38BDF8;
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.3);
+    padding: 0.3rem 0.72rem;
+    border-radius: 999px;
+    margin-bottom: 0.8rem;
+}
+
+.hero-brand {
+    font-size: 2.55rem;
     font-weight: 800;
-    letter-spacing: -0.02em;
+    letter-spacing: 0.04em;
+    line-height: 1.05;
     margin: 0;
-    color: #F8FAFC;
+    background: linear-gradient(90deg, #F8FAFC 0%, #38BDF8 55%, #A78BFA 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
 }
 
 .hero-tagline {
-    font-size: 1.05rem;
+    font-size: 1.12rem;
     font-weight: 600;
     color: #38BDF8;
-    margin: 0.25rem 0 0.55rem 0;
+    margin: 0.4rem 0 0.25rem 0;
 }
 
-.hero-subtitle {
-    font-size: 0.94rem;
+.hero-subheadline {
+    font-size: 0.98rem;
+    font-weight: 600;
+    color: #E2E8F0;
+    margin: 0 0 0.65rem 0;
+}
+
+.hero-desc {
+    font-size: 0.93rem;
     color: #94A3B8;
+    line-height: 1.58;
     margin: 0;
-    line-height: 1.5;
 }
 
+/* Glassmorphism & Interactive Cards */
 .glass-card {
-    background: rgba(15, 23, 42, 0.62);
+    background: rgba(15, 23, 42, 0.64);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
     border: 1px solid rgba(148, 163, 184, 0.18);
     border-radius: 14px;
     padding: 1.15rem 1.25rem;
     margin-bottom: 0.9rem;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+    box-shadow: 0 8px 26px rgba(0, 0, 0, 0.28);
+    transition: transform 0.22s ease, border-color 0.22s ease;
 }
 
+.glass-card:hover {
+    transform: translateY(-2px);
+    border-color: rgba(56, 189, 248, 0.35);
+}
+
+.section-heading {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    font-size: 1.22rem;
+    font-weight: 700;
+    color: #F8FAFC;
+    margin: 0.5rem 0 0.75rem 0;
+}
+
+.workspace-banner {
+    background: rgba(15, 23, 42, 0.62);
+    border: 1px solid rgba(56, 189, 248, 0.2);
+    border-radius: 14px;
+    padding: 1.1rem 1.25rem;
+    margin-bottom: 1rem;
+}
+
+/* KPI Grid */
 .kpi-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -77,22 +152,22 @@ section[data-testid="stSidebar"] {
     margin-bottom: 1rem;
 }
 
-@media (max-width: 900px) {
-    .kpi-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-}
-
 .kpi-card {
-    background: rgba(15, 23, 42, 0.72);
+    background: rgba(15, 23, 42, 0.74);
     backdrop-filter: blur(10px);
     border: 1px solid rgba(56, 189, 248, 0.18);
     border-radius: 12px;
     padding: 0.95rem 1.05rem;
+    transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.kpi-card:hover {
+    transform: translateY(-2px);
+    border-color: rgba(56, 189, 248, 0.4);
 }
 
 .kpi-label {
-    font-size: 0.74rem;
+    font-size: 0.73rem;
     text-transform: uppercase;
     letter-spacing: 0.08em;
     color: #94A3B8;
@@ -101,67 +176,107 @@ section[data-testid="stSidebar"] {
 }
 
 .kpi-value {
-    font-size: 1.35rem;
+    font-size: 1.32rem;
     font-weight: 700;
     color: #F8FAFC;
     line-height: 1.2;
+    word-break: break-word;
 }
 
+/* Circular Cyber Risk Meter */
 .risk-meter-card {
-    background: rgba(15, 23, 42, 0.78);
+    background: rgba(15, 23, 42, 0.80);
+    backdrop-filter: blur(14px);
     border-radius: 16px;
     padding: 1.35rem 1.5rem;
-    margin: 0.75rem 0 1.15rem 0;
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
-}
-
-.risk-meter-top {
+    margin: 0.75rem 0 1.1rem 0;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.38);
     display: flex;
-    justify-content: space-between;
     align-items: center;
+    justify-content: space-between;
     flex-wrap: wrap;
-    gap: 0.75rem;
-    margin-bottom: 0.85rem;
+    gap: 1.5rem;
 }
 
-.risk-score-large {
+.circular-gauge {
+    width: 156px;
+    height: 156px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    box-shadow: 0 0 28px rgba(0, 0, 0, 0.45);
+}
+
+.circular-gauge-core {
+    width: 122px;
+    height: 122px;
+    border-radius: 50%;
+    background: #080E1B;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    border: 1px solid rgba(148, 163, 184, 0.18);
+}
+
+.gauge-score-num {
     font-family: 'JetBrains Mono', monospace;
-    font-size: 2.35rem;
+    font-size: 1.85rem;
     font-weight: 800;
-    line-height: 1;
+    line-height: 1.05;
+}
+
+.gauge-score-sub {
+    font-size: 0.72rem;
+    color: #94A3B8;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-top: 0.2rem;
+}
+
+.risk-meter-meta {
+    flex: 1;
+    min-width: 220px;
 }
 
 .risk-verdict-pill {
-    display: inline-block;
-    padding: 0.42rem 0.9rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.45rem 0.95rem;
     border-radius: 999px;
-    font-size: 0.92rem;
+    font-size: 0.94rem;
     font-weight: 700;
     letter-spacing: 0.02em;
+    margin-bottom: 0.75rem;
 }
 
 .meter-track {
     width: 100%;
-    height: 14px;
+    height: 10px;
     background: rgba(30, 41, 59, 0.95);
     border-radius: 999px;
     overflow: hidden;
     border: 1px solid rgba(148, 163, 184, 0.16);
+    margin-top: 0.45rem;
 }
 
 .meter-fill {
     height: 100%;
     border-radius: 999px;
-    transition: width 0.35s ease;
 }
 
+/* Timeline, Tactics, Keywords, Domain Grid */
 .timeline-step {
     display: flex;
     align-items: center;
     gap: 0.85rem;
     padding: 0.65rem 0.9rem;
     margin-bottom: 0.5rem;
-    background: rgba(15, 23, 42, 0.65);
+    background: rgba(15, 23, 42, 0.68);
     border-left: 3px solid #38BDF8;
     border-radius: 8px;
 }
@@ -180,20 +295,33 @@ section[data-testid="stSidebar"] {
     padding: 0.75rem 1rem;
     margin-top: 0.5rem;
     background: rgba(56, 189, 248, 0.12);
-    border: 1px solid rgba(56, 189, 248, 0.32);
+    border: 1px solid rgba(56, 189, 248, 0.34);
     border-radius: 10px;
     font-weight: 700;
 }
 
 .tactic-chip {
     display: inline-block;
-    padding: 0.35rem 0.75rem;
+    padding: 0.35rem 0.78rem;
     margin: 0.25rem 0.4rem 0.25rem 0;
     border-radius: 999px;
     background: rgba(245, 158, 11, 0.14);
-    border: 1px solid rgba(245, 158, 11, 0.4);
+    border: 1px solid rgba(245, 158, 11, 0.42);
     color: #FCD34D;
     font-size: 0.84rem;
+    font-weight: 600;
+}
+
+.keyword-chip {
+    display: inline-block;
+    padding: 0.3rem 0.7rem;
+    margin: 0.22rem 0.35rem 0.22rem 0;
+    border-radius: 8px;
+    background: rgba(239, 68, 68, 0.14);
+    border: 1px solid rgba(239, 68, 68, 0.42);
+    color: #FCA5A5;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.82rem;
     font-weight: 600;
 }
 
@@ -203,21 +331,15 @@ section[data-testid="stSidebar"] {
     gap: 0.75rem;
 }
 
-@media (max-width: 900px) {
-    .domain-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-}
-
 .domain-item {
-    background: rgba(15, 23, 42, 0.65);
+    background: rgba(15, 23, 42, 0.68);
     border: 1px solid rgba(148, 163, 184, 0.16);
     border-radius: 10px;
     padding: 0.75rem 0.9rem;
 }
 
 .domain-key {
-    font-size: 0.74rem;
+    font-size: 0.73rem;
     color: #94A3B8;
     text-transform: uppercase;
     letter-spacing: 0.06em;
@@ -226,11 +348,12 @@ section[data-testid="stSidebar"] {
 
 .domain-val {
     font-family: 'JetBrains Mono', monospace;
-    font-size: 0.9rem;
+    font-size: 0.89rem;
     color: #F1F5F9;
     word-break: break-word;
 }
 
+/* Team Cards */
 .team-card {
     background: rgba(15, 23, 42, 0.72);
     backdrop-filter: blur(12px);
@@ -241,6 +364,12 @@ section[data-testid="stSidebar"] {
     margin-bottom: 0.9rem;
     min-height: 225px;
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+    transition: transform 0.22s ease, border-color 0.22s ease;
+}
+
+.team-card:hover {
+    transform: translateY(-2px);
+    border-color: rgba(56, 189, 248, 0.46);
 }
 
 .team-card-header {
@@ -288,19 +417,69 @@ section[data-testid="stSidebar"] {
     line-height: 1.55;
 }
 
+.sidebar-brand-title {
+    font-size: 1.28rem;
+    font-weight: 800;
+    color: #F8FAFC;
+    margin: 0.35rem 0 0.1rem 0;
+}
+
+.sidebar-brand-sub {
+    font-size: 0.8rem;
+    color: #38BDF8;
+    font-weight: 600;
+    margin-bottom: 0.75rem;
+}
+
 .baitlens-footer {
     margin-top: 2.5rem;
-    padding: 1.25rem 1rem;
+    padding: 1.3rem 1rem;
     border-top: 1px solid rgba(148, 163, 184, 0.16);
     text-align: center;
     color: #94A3B8;
     font-size: 0.86rem;
-    line-height: 1.6;
+    line-height: 1.65;
+}
+
+/* Responsive Breakpoints (Laptop, Tablet, Mobile) */
+@media (max-width: 1100px) {
+    .hero-brand {
+        font-size: 2.15rem;
+    }
+    .kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 820px) {
+    .domain-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .risk-meter-card {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}
+
+@media (max-width: 560px) {
+    .hero-brand {
+        font-size: 1.75rem;
+    }
+    .hero-left-card {
+        padding: 1.2rem 1.1rem;
+    }
+    .kpi-grid,
+    .domain-grid {
+        grid-template-columns: 1fr;
+    }
+    .team-card {
+        min-height: auto;
+    }
 }
 </style>
 """
 
 
 def apply_cyber_theme() -> None:
-    """Inject custom dark cybersecurity CSS into the Streamlit application."""
+    """Inject custom dark cybersecurity SaaS CSS into the Streamlit application."""
     st.markdown(_CUSTOM_CSS, unsafe_allow_html=True)
