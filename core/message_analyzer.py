@@ -13,6 +13,8 @@ import tldextract
 from config.rules import (
     ACCOUNT_THREAT,
     ACCOUNT_THREAT_KEYWORDS,
+    AUTHORITY_ABUSE,
+    AUTHORITY_KEYWORDS,
     BANKING_SCAM,
     BANKING_SCAM_KEYWORDS,
     BRAND_LINK_MISMATCH,
@@ -20,6 +22,8 @@ from config.rules import (
     CREDENTIAL_REQUEST,
     CRYPTO_SCAM,
     CRYPTO_SCAM_KEYWORDS,
+    FINANCIAL_PRESSURE,
+    FINANCIAL_PRESSURE_KEYWORDS,
     GENERIC_GREETING,
     GENERIC_GREETINGS,
     LOTTERY_PRIZE_KEYWORDS,
@@ -30,6 +34,8 @@ from config.rules import (
     OTP_REQUEST,
     PHISHING_TRIAD_BONUS,
     PRIZE_SCAM,
+    SCARCITY_KEYWORDS,
+    SCARCITY_TACTIC,
     TRUSTED_BRAND_DOMAINS,
     TRUSTED_BRANDS,
     URGENCY_KEYWORDS,
@@ -129,7 +135,7 @@ def analyze_message(
 ) -> Dict[str, Any]:
     """
     Analyze a text message for phishing, urgency, credential harvesting,
-    and financial scam indicators.
+    social-engineering tactics, and financial scam indicators.
 
     Args:
         text: Message content pasted by the user.
@@ -138,7 +144,7 @@ def analyze_message(
 
     Returns:
         Dictionary containing score, verdict, risk_reasons, safe_signals,
-        breakdown, and detected_brands.
+        breakdown, detected_brands, and tactics.
     """
     if not isinstance(text, str) or not text.strip():
         return {
@@ -148,12 +154,14 @@ def analyze_message(
             "safe_signals": [],
             "breakdown": [],
             "detected_brands": [],
+            "tactics": [],
         }
 
     lowered = text.lower()
     risk_reasons: List[str] = []
     safe_signals: List[str] = []
     breakdown: List[Dict[str, Any]] = []
+    tactics: List[str] = []
     total_points = 0
 
     def add_signal(signal_name: str, points: int, reason: str) -> None:
@@ -162,8 +170,13 @@ def analyze_message(
         breakdown.append({"signal": signal_name, "points": points})
         risk_reasons.append(reason)
 
+    def add_tactic(tactic_name: str) -> None:
+        if tactic_name not in tactics:
+            tactics.append(tactic_name)
+
     urgency_hits = _match_keywords(lowered, URGENCY_KEYWORDS)
     if urgency_hits:
+        add_tactic("Urgency")
         add_signal(
             "Urgency Language",
             MESSAGE_URGENCY,
@@ -172,14 +185,34 @@ def analyze_message(
 
     threat_hits = _match_keywords(lowered, ACCOUNT_THREAT_KEYWORDS)
     if threat_hits:
+        add_tactic("Fear")
         add_signal(
             "Account Threat",
             ACCOUNT_THREAT,
             f"Threatens account loss or restriction ({', '.join(threat_hits[:3])}) to trigger fear.",
         )
 
+    scarcity_hits = _match_keywords(lowered, SCARCITY_KEYWORDS)
+    if scarcity_hits:
+        add_tactic("Scarcity")
+        add_signal(
+            "Scarcity Tactic",
+            SCARCITY_TACTIC,
+            f"Applies artificial scarcity ({', '.join(scarcity_hits[:3])}) to discourage careful verification.",
+        )
+
+    authority_hits = _match_keywords(lowered, AUTHORITY_KEYWORDS)
+    if authority_hits:
+        add_tactic("Authority")
+        add_signal(
+            "Authority Abuse",
+            AUTHORITY_ABUSE,
+            f"Invokes authority or official department names ({', '.join(authority_hits[:3])}) to force compliance.",
+        )
+
     credential_hits = _match_keywords(lowered, CREDENTIAL_KEYWORDS)
     if credential_hits:
+        add_tactic("Credential Harvesting")
         add_signal(
             "Credential Request",
             CREDENTIAL_REQUEST,
@@ -188,13 +221,13 @@ def analyze_message(
 
     otp_hits = _match_keywords(lowered, OTP_KEYWORDS)
     if otp_hits:
+        add_tactic("Credential Harvesting")
         add_signal(
             "OTP / Verification Code Request",
             OTP_REQUEST,
             f"Asks for one-time codes, PIN, or CVV ({', '.join(otp_hits[:3])}), which legitimate services never request via links.",
         )
 
-    # Compound escalation when urgency, account threat, and credential/OTP lures appear together
     if urgency_hits and threat_hits and (credential_hits or otp_hits):
         add_signal(
             "Phishing Triad (Urgency + Threat + Credential Lure)",
@@ -204,10 +237,20 @@ def analyze_message(
 
     banking_hits = _match_keywords(lowered, BANKING_SCAM_KEYWORDS)
     if banking_hits:
+        add_tactic("Financial Pressure")
         add_signal(
             "Banking / Payment Lure",
             BANKING_SCAM,
             f"References banking or payment terms ({', '.join(banking_hits[:3])}) common in financial phishing.",
+        )
+
+    pressure_hits = _match_keywords(lowered, FINANCIAL_PRESSURE_KEYWORDS)
+    if pressure_hits:
+        add_tactic("Financial Pressure")
+        add_signal(
+            "Financial Pressure",
+            FINANCIAL_PRESSURE,
+            f"Uses financial penalty or billing pressure ({', '.join(pressure_hits[:3])}) to compel action.",
         )
 
     lottery_prize_hits = _match_keywords(lowered, LOTTERY_PRIZE_KEYWORDS)
@@ -215,12 +258,14 @@ def analyze_message(
     prize_hits = [kw for kw in lottery_prize_hits if kw not in _LOTTERY_INDICATORS]
 
     if lottery_hits:
+        add_tactic("Prize Bait")
         add_signal(
             "Lottery Scam Indicator",
             LOTTERY_SCAM,
             f"Contains unsolicited lottery/winning claims ({', '.join(lottery_hits[:3])}).",
         )
     elif prize_hits:
+        add_tactic("Prize Bait")
         add_signal(
             "Prize / Reward Lure",
             PRIZE_SCAM,
@@ -229,6 +274,7 @@ def analyze_message(
 
     crypto_hits = _match_keywords(lowered, CRYPTO_SCAM_KEYWORDS)
     if crypto_hits:
+        add_tactic("Financial Pressure")
         add_signal(
             "Crypto Scam Indicator",
             CRYPTO_SCAM,
@@ -244,6 +290,8 @@ def analyze_message(
         )
 
     detected_brands = _detect_mentioned_brands(lowered)
+    if detected_brands:
+        add_tactic("Authority")
     if urls:
         mismatched_brands = _check_brand_link_mismatch(detected_brands, urls)
         if mismatched_brands:
@@ -266,4 +314,5 @@ def analyze_message(
         "safe_signals": safe_signals,
         "breakdown": breakdown,
         "detected_brands": detected_brands,
+        "tactics": tactics,
     }

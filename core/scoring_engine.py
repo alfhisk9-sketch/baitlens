@@ -1,7 +1,8 @@
 """
 core/scoring_engine.py
 
-Risk score aggregation, verdict mapping, and breakdown merging for BaitLens.
+Risk score aggregation, threat classification, confidence calculation,
+verdict mapping, and breakdown merging for BaitLens.
 """
 
 from typing import Any, Dict, Iterable, List, Optional
@@ -44,6 +45,98 @@ def get_verdict(score: int) -> str:
     return "Likely Scam"
 
 
+def get_severity(score: int) -> str:
+    """Map a risk score (0-100) to an operational severity tier."""
+    bounded = clamp_score(score)
+    if bounded <= 20:
+        return "Low"
+    if bounded <= 40:
+        return "Guarded"
+    if bounded <= 60:
+        return "Elevated"
+    if bounded <= 80:
+        return "High"
+    return "Critical"
+
+
+def classify_threat(
+    score: int,
+    breakdown: List[Dict[str, Any]],
+    tactics: Optional[List[str]] = None,
+) -> str:
+    """
+    Classify the primary threat category based on triggered signals and score.
+
+    Possible return values:
+        Safe, Phishing, Credential Theft, OTP Scam, Lottery Scam,
+        Banking Scam, Financial Fraud, Crypto Scam, Brand Impersonation,
+        Social Engineering.
+    """
+    bounded = clamp_score(score)
+    signal_names = {
+        str(item.get("signal", "")).lower()
+        for item in (breakdown or [])
+        if isinstance(item, dict)
+    }
+
+    if bounded <= 20 and not signal_names:
+        return "Safe"
+
+    if any("otp" in s for s in signal_names):
+        return "OTP Scam"
+    if any("crypto" in s for s in signal_names):
+        return "Crypto Scam"
+    if any("lottery" in s or "prize" in s for s in signal_names):
+        return "Lottery Scam"
+    if any("banking" in s for s in signal_names):
+        return "Banking Scam"
+    if any("financial pressure" in s for s in signal_names):
+        return "Financial Fraud"
+    if any("typosquatting" in s or "brand & link mismatch" in s for s in signal_names):
+        return "Brand Impersonation"
+    if any("credential" in s for s in signal_names):
+        return "Credential Theft"
+    if any(
+        token in s
+        for s in signal_names
+        for token in ("suspicious tld", "url", "punycode", "ip address", "redirect", "file extension")
+    ):
+        return "Phishing"
+    if tactics or any(
+        token in s
+        for s in signal_names
+        for token in ("urgency", "account threat", "scarcity", "authority")
+    ):
+        return "Social Engineering"
+
+    return "Safe" if bounded <= 20 else "Phishing"
+
+
+def calculate_confidence(
+    score: int,
+    breakdown: List[Dict[str, Any]],
+    tactics: Optional[List[str]] = None,
+    safe_signals: Optional[List[str]] = None,
+) -> int:
+    """
+    Calculate an assessment confidence percentage (0-100) that increases when
+    multiple independent indicators corroborate the verdict.
+    """
+    indicator_count = len(breakdown or [])
+    tactic_count = len(tactics or [])
+    safe_count = len(safe_signals or [])
+    bounded = clamp_score(score)
+
+    if indicator_count == 0:
+        # High confidence on explicitly verified safe domains; moderate baseline otherwise
+        base_safe_conf = 78 + min(safe_count * 8, 18)
+        return min(base_safe_conf, 96)
+
+    # Confidence grows with corroborating signals, tactics, and score extremity
+    confidence = 52 + (indicator_count * 9) + (tactic_count * 4) + int(bounded * 0.15)
+    return max(55, min(99, confidence))
+
+
 def _deduplicate_strings(items: Iterable[str]) -> List[str]:
     """Return unique non-empty strings while preserving original order."""
     seen = set()
@@ -67,14 +160,6 @@ def merge_breakdowns(
 
     Duplicate signal names are merged by keeping the highest point impact so
     the breakdown remains concise and explainable.
-
-    Args:
-        url_breakdown: Signal breakdown items produced by url_analyzer.
-        message_breakdown: Signal breakdown items produced by message_analyzer.
-
-    Returns:
-        Combined list of {"signal": str, "points": int} dictionaries sorted by
-        points in descending order.
     """
     merged_map: Dict[str, int] = {}
 
@@ -113,13 +198,10 @@ def calculate_final_score(
         - When only one is provided: use that analyzer's score directly.
         - Final score is clamped between 0 and 100.
 
-    Args:
-        url_results: Output dictionary from analyze_url, or None.
-        message_results: Output dictionary from analyze_message, or None.
-
     Returns:
-        Dictionary containing score, verdict, breakdown, risk_reasons,
-        and safe_signals.
+        Dictionary containing score, verdict, confidence, threat_category,
+        severity, breakdown, risk_reasons, safe_signals, tactics, and
+        domain_intelligence.
     """
     has_url = isinstance(url_results, dict) and bool(url_results)
     has_message = isinstance(message_results, dict) and bool(message_results)
@@ -148,10 +230,27 @@ def calculate_final_score(
     msg_safe = message_results.get("safe_signals", []) if has_message else []
     combined_safe = _deduplicate_strings(list(url_safe) + list(msg_safe))
 
+    tactics = list(message_results.get("tactics", [])) if has_message else []
+    domain_intelligence = dict(url_results.get("domain_intelligence", {})) if has_url else {}
+
+    threat_category = classify_threat(final_score, combined_breakdown, tactics=tactics)
+    confidence = calculate_confidence(
+        final_score,
+        combined_breakdown,
+        tactics=tactics,
+        safe_signals=combined_safe,
+    )
+    severity = get_severity(final_score)
+
     return {
         "score": final_score,
         "verdict": get_verdict(final_score),
+        "confidence": confidence,
+        "threat_category": threat_category,
+        "severity": severity,
         "breakdown": combined_breakdown,
         "risk_reasons": combined_reasons,
         "safe_signals": combined_safe,
+        "tactics": tactics,
+        "domain_intelligence": domain_intelligence,
     }

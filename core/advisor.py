@@ -22,6 +22,14 @@ _RECOMMENDATION_RULES: Tuple[Tuple[Tuple[str, ...], str], ...] = (
         "Type the organization's URL manually instead of clicking the link.",
     ),
     (
+        ("file extension", "executable", "script"),
+        "Do not download or execute unexpected attachments or linked files from unknown sources.",
+    ),
+    (
+        ("redirect", "shortener", "hides the true destination"),
+        "Expand shortened or redirected links before opening them so you can verify the real destination.",
+    ),
+    (
         ("top-level domain", "tld"),
         "Validate the website domain through an official source.",
     ),
@@ -30,19 +38,15 @@ _RECOMMENDATION_RULES: Tuple[Tuple[Tuple[str, ...], str], ...] = (
         "Prefer HTTPS websites when entering sensitive information.",
     ),
     (
-        ("shortener", "hides the true destination"),
-        "Expand shortened links before opening them so you can verify the real destination.",
+        ("raw ip address", "punycode", "'@' symbol", "subdomains", "percent-encoded"),
+        "Avoid trusting links with obfuscated paths, raw IP addresses, or lookalike characters.",
     ),
     (
-        ("raw ip address", "punycode", "'@' symbol", "subdomains"),
-        "Avoid trusting links with unusual host formatting, raw IP addresses, or hidden redirects.",
+        ("urgency", "fear", "account loss", "suspended", "threat", "authority", "scarcity"),
+        "Verify urgent account or authority warnings directly in the official app or website rather than via message links.",
     ),
     (
-        ("urgency", "fear", "account loss", "suspended", "threat"),
-        "Verify urgent account warnings directly in the official app or website rather than via message links.",
-    ),
-    (
-        ("banking", "payment", "crypto", "wallet", "lottery", "prize", "reward"),
+        ("banking", "payment", "crypto", "wallet", "lottery", "prize", "reward", "financial"),
         "Do not send money, card details, or wallet recovery phrases in response to unsolicited messages.",
     ),
 )

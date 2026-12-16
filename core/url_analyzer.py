@@ -1,32 +1,45 @@
 """
 core/url_analyzer.py
 
-Static URL phishing and spoofing analyzer for BaitLens.
+Static and optional live-redirect URL phishing and spoofing analyzer for BaitLens.
 """
 
 import difflib
 import ipaddress
 import re
+import socket
 from typing import Any, Dict, List, Optional, Tuple
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 
+import requests
 import tldextract
 
 from config.rules import (
     AT_SYMBOL_IN_URL,
+    ENCODED_URL_OBFUSCATION,
     EXCESSIVE_SUBDOMAINS,
+    EXCESSIVE_URL_PARAMS,
     EXTRA_URL_KEYWORD_BONUS,
     IP_ADDRESS_URL,
     KNOWN_SAFE_DOMAINS,
     LONG_URL,
+    MAX_REDIRECT_HOPS,
     MAX_RISK_SCORE,
     MAX_SAFE_HYPHENS,
+    MAX_SAFE_PERCENT_ENCODINGS,
     MAX_SAFE_SUBDOMAINS,
     MAX_SAFE_URL_LENGTH,
+    MAX_SAFE_URL_PARAMS,
     MAX_URL_KEYWORD_POINTS,
     MISSING_HTTPS,
     MULTIPLE_HYPHENS,
+    MULTIPLE_REDIRECT_CHAIN,
     PUNYCODE_DOMAIN,
+    REDIRECT_PARAM_NAMES,
+    REQUEST_TIMEOUT_SECONDS,
+    SUSPICIOUS_FILE_EXTENSION,
+    SUSPICIOUS_FILE_EXTENSIONS,
+    SUSPICIOUS_REDIRECT_PARAM,
     SUSPICIOUS_TLD,
     SUSPICIOUS_TLDS,
     SUSPICIOUS_URL_KEYWORD,
@@ -61,6 +74,9 @@ _HOMOGLYPH_TRANSLATION = str.maketrans(
         "$": "s",
     }
 )
+
+_PERCENT_ENCODING_RE = re.compile(r"%[0-9a-fA-F]{2}")
+_EMBEDDED_URL_RE = re.compile(r"(?:https?://|www\.)", re.IGNORECASE)
 
 
 def _normalize_lookalike(label: str) -> str:
@@ -102,6 +118,58 @@ def _is_ip_address(hostname: str) -> bool:
 def _has_punycode(hostname: str) -> bool:
     """Return True if any DNS label uses IDN punycode encoding (xn--)."""
     return any(label.startswith("xn--") for label in hostname.split(".") if label)
+
+
+def _is_public_hostname(hostname: str) -> bool:
+    """Basic SSRF guard ensuring live checks never target private/local IPs."""
+    if not hostname:
+        return False
+    try:
+        infos = socket.getaddrinfo(hostname, None)
+        for info in infos:
+            ip_str = info[4][0]
+            ip_obj = ipaddress.ip_address(ip_str)
+            if (
+                ip_obj.is_private
+                or ip_obj.is_loopback
+                or ip_obj.is_link_local
+                or ip_obj.is_multicast
+                or ip_obj.is_reserved
+            ):
+                return False
+        return True
+    except OSError:
+        return False
+
+
+def _inspect_live_redirects(url: str) -> Dict[str, Any]:
+    """
+    Perform a safe, read-only HEAD request to trace HTTP redirect hops.
+    Skips private/loopback addresses and enforces strict timeout and hop caps.
+    """
+    try:
+        parsed = urlparse(url)
+        hostname = _extract_hostname(parsed)
+        if not _is_public_hostname(hostname):
+            return {"checked": False, "hops": 0, "final_url": url, "error": "Non-public or unresolvable host"}
+
+        session = requests.Session()
+        session.max_redirects = MAX_REDIRECT_HOPS
+        response = session.head(
+            url,
+            allow_redirects=True,
+            timeout=REQUEST_TIMEOUT_SECONDS,
+            headers={"User-Agent": "BaitLens-SecurityInspector/1.0"},
+        )
+        return {
+            "checked": True,
+            "hops": len(response.history),
+            "final_url": response.url,
+            "status_code": response.status_code,
+            "error": None,
+        }
+    except requests.RequestException as exc:
+        return {"checked": False, "hops": 0, "final_url": url, "error": str(exc)}
 
 
 def _check_typosquatting(
@@ -152,16 +220,58 @@ def _find_suspicious_keywords(url_text: str) -> List[str]:
     return matched
 
 
-def analyze_url(url: str) -> Dict[str, Any]:
+def _detect_suspicious_extension(path: str) -> Optional[str]:
+    """Check if the URL path ends with a high-risk executable or script extension."""
+    clean_path = (path or "").split(";", 1)[0].strip().lower()
+    for ext in SUSPICIOUS_FILE_EXTENSIONS:
+        if clean_path.endswith(ext):
+            return ext
+    return None
+
+
+def _detect_redirect_indicators(parsed_url: Any) -> Tuple[bool, bool, int]:
     """
-    Analyze a single URL using static lexical and domain heuristics.
+    Inspect query parameters and path for embedded redirect targets.
+
+    Returns:
+        Tuple of (has_redirect_param, has_multiple_redirects, redirect_target_count).
+    """
+    query_dict = parse_qs(parsed_url.query or "", keep_blank_values=True)
+    redirect_targets = 0
+    has_redirect_param = False
+
+    for param_name, values in query_dict.items():
+        param_lower = param_name.lower()
+        decoded_values = [unquote(v) for v in values]
+        url_like_values = sum(1 for val in decoded_values if _EMBEDDED_URL_RE.search(val))
+
+        if param_lower in REDIRECT_PARAM_NAMES and any(decoded_values):
+            has_redirect_param = True
+            redirect_targets += max(1, url_like_values)
+        elif url_like_values > 0:
+            has_redirect_param = True
+            redirect_targets += url_like_values
+
+    decoded_full_query = unquote(parsed_url.query or "")
+    embedded_matches = len(_EMBEDDED_URL_RE.findall(decoded_full_query))
+    redirect_targets = max(redirect_targets, embedded_matches)
+
+    return has_redirect_param, redirect_targets >= 2, redirect_targets
+
+
+def analyze_url(url: str, check_live: bool = False) -> Dict[str, Any]:
+    """
+    Analyze a single URL using static lexical, structural, and optional live
+    redirect heuristics.
 
     Args:
         url: URL string to inspect.
+        check_live: When True, performs a bounded read-only HEAD request to
+            count live HTTP redirect hops. Defaults to False (offline-safe).
 
     Returns:
         Dictionary containing score, verdict, risk_reasons, safe_signals,
-        and breakdown.
+        breakdown, and domain_intelligence.
     """
     if not isinstance(url, str) or not url.strip():
         return {
@@ -170,6 +280,7 @@ def analyze_url(url: str) -> Dict[str, Any]:
             "risk_reasons": [],
             "safe_signals": [],
             "breakdown": [],
+            "domain_intelligence": {},
         }
 
     raw_url = url.strip()
@@ -184,6 +295,7 @@ def analyze_url(url: str) -> Dict[str, Any]:
             "risk_reasons": ["URL format is malformed and could not be parsed cleanly."],
             "safe_signals": [],
             "breakdown": [],
+            "domain_intelligence": {},
         }
 
     hostname = _extract_hostname(parsed)
@@ -241,7 +353,8 @@ def analyze_url(url: str) -> Dict[str, Any]:
                 f"Uses high-abuse top-level domain '{last_tld_segment}'.",
             )
 
-    if registered_domain in URL_SHORTENERS or hostname in URL_SHORTENERS:
+    is_shortener = registered_domain in URL_SHORTENERS or hostname in URL_SHORTENERS
+    if is_shortener:
         add_signal(
             "URL Shortener",
             URL_SHORTENER,
@@ -299,6 +412,7 @@ def analyze_url(url: str) -> Dict[str, Any]:
             f"Contains sensitive or lure keyword(s) in URL: {preview}.",
         )
 
+    spoofed_brand = None
     if not is_ip and not is_known_safe:
         spoofed_brand = _check_typosquatting(domain_label, registered_domain)
         if spoofed_brand:
@@ -308,11 +422,84 @@ def analyze_url(url: str) -> Dict[str, Any]:
                 f"Domain '{registered_domain}' closely mimics trusted brand '{spoofed_brand}'.",
             )
 
+    # Step 10: Advanced URL analysis (parameters, encoding, redirects, file extensions)
+    query_params = parse_qs(parsed.query or "", keep_blank_values=True)
+    param_count = len(query_params)
+    if param_count > MAX_SAFE_URL_PARAMS and not is_known_safe:
+        add_signal(
+            "Excessive URL Parameters",
+            EXCESSIVE_URL_PARAMS,
+            f"URL carries {param_count} query parameters, often used for tracking or payload injection.",
+        )
+
+    encoded_matches = _PERCENT_ENCODING_RE.findall(raw_url)
+    encoded_count = len(encoded_matches)
+    if (encoded_count > MAX_SAFE_PERCENT_ENCODINGS or "%25" in raw_url) and not is_known_safe:
+        add_signal(
+            "Encoded URL Obfuscation",
+            ENCODED_URL_OBFUSCATION,
+            f"Contains {encoded_count} percent-encoded sequence(s) that can mask malicious paths or domains.",
+        )
+
+    has_redirect_param, has_multi_redirect, redirect_count = _detect_redirect_indicators(parsed)
+    if has_multi_redirect and not is_known_safe:
+        add_signal(
+            "Multiple Redirects",
+            MULTIPLE_REDIRECT_CHAIN,
+            f"Embeds {redirect_count} nested redirect targets in the query string to evade inspection.",
+        )
+    elif has_redirect_param and not is_known_safe:
+        add_signal(
+            "Suspicious Redirect Parameter",
+            SUSPICIOUS_REDIRECT_PARAM,
+            "Contains a redirect parameter capable of forwarding users to an untrusted third-party site.",
+        )
+
+    suspicious_ext = _detect_suspicious_extension(parsed.path or "")
+    if suspicious_ext and not is_known_safe:
+        add_signal(
+            "Suspicious File Extension",
+            SUSPICIOUS_FILE_EXTENSION,
+            f"Points directly to a high-risk file extension ('{suspicious_ext}') commonly abused in malware or phishing kits.",
+        )
+
+    live_redirect_info: Dict[str, Any] = {"checked": False, "hops": 0, "final_url": candidate}
+    if check_live and not is_known_safe:
+        live_redirect_info = _inspect_live_redirects(candidate)
+        if live_redirect_info.get("checked") and live_redirect_info.get("hops", 0) >= 2:
+            hops = live_redirect_info["hops"]
+            add_signal(
+                "Multiple Live Redirects",
+                MULTIPLE_REDIRECT_CHAIN,
+                f"Live inspection observed {hops} HTTP redirect hops ending at {live_redirect_info.get('final_url')}.",
+            )
+
     if not breakdown and not is_known_safe and hostname:
         safe_signals.append("No structural or lexical phishing indicators found in the URL.")
 
     final_score = min(total_points, MAX_RISK_SCORE)
     verdict = _get_verdict(final_score)
+
+    domain_intelligence = {
+        "domain": hostname or registered_domain,
+        "registered_domain": registered_domain or "N/A",
+        "subdomains": subdomain_labels,
+        "subdomain_count": len(subdomain_labels),
+        "tld": f".{suffix}" if suffix else "N/A",
+        "https": scheme == "https",
+        "ip_address_used": is_ip,
+        "shortener_detected": is_shortener,
+        "typosquatting_detected": bool(spoofed_brand),
+        "typosquatted_brand": spoofed_brand,
+        "suspicious_keywords": matched_keywords,
+        "file_extension": suspicious_ext,
+        "parameter_count": param_count,
+        "encoded_sequences": encoded_count,
+        "redirect_detected": has_redirect_param or live_redirect_info.get("hops", 0) > 0,
+        "live_redirect_info": live_redirect_info,
+        "domain_age": "WHOIS lookup unavailable in offline mode",
+        "risk_level": verdict,
+    }
 
     return {
         "score": final_score,
@@ -320,4 +507,5 @@ def analyze_url(url: str) -> Dict[str, Any]:
         "risk_reasons": risk_reasons,
         "safe_signals": safe_signals,
         "breakdown": breakdown,
+        "domain_intelligence": domain_intelligence,
     }

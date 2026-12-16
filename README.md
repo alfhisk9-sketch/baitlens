@@ -2,27 +2,28 @@
 
 **See the bait before you click.**
 
-BaitLens is a lightweight, explainable cybersecurity triage application built with Python and Streamlit. Users can paste suspicious URLs or messages (SMS, email, WhatsApp, or social media) and immediately receive a transparent **0–100 Risk Score**, a clear **Verdict**, a **Risk Breakdown**, plain-English **Risk Reasons**, **Safe Signals**, and actionable **Security Recommendations**—without databases, user accounts, or paid third-party APIs.
+BaitLens is an **Explainable Phishing, Scam and Threat Analysis Platform** built with Python and Streamlit. It evaluates suspicious URLs and messages (SMS, email, WhatsApp, or social media) locally without databases, authentication, or paid APIs, producing a dynamic **Cyber Risk Meter**, **Threat Category**, **Confidence Score**, **Domain Intelligence**, **Threat Timeline**, **Analytics Dashboard**, and downloadable **TXT Threat Reports**.
 
 ---
 
 ## Features
 
-- **URL Analyzer**
-  - Detects raw IP address URLs, punycode (`xn--`) domains, and suspicious TLDs (`.tk`, `.top`, `.xyz`, `.click`, `.zip`, etc.)
-  - Flags known URL shorteners, `@` symbol host tricks, excessive subdomains, long obfuscated URLs, and multi-hyphen domains
-  - Detects suspicious phishing keywords (`login`, `verify`, `secure`, `wallet`, etc.) and brand typosquatting (`Google`, `Microsoft`, `Amazon`, `PayPal`, `GitHub`)
-  - Highlights missing HTTPS while recognizing known safe domains
-- **Message Analyzer**
-  - Detects urgency tactics, account suspension threats, password/credential requests, and OTP/PIN/CVV harvesting
-  - Identifies banking, lottery, prize, crypto, and generic-greeting scam patterns
+- **Modern Dark Cybersecurity Dashboard**
+  - Custom CSS glassmorphism UI, KPI summary cards, dynamic Risk Meter (`🟢 Safe`, `🟡 Low Risk`, `⚠️ Suspicious`, `🚨 High Risk`, `☠️ Likely Scam`), and visual Threat Timeline (*Why This Was Flagged*)
+- **Advanced URL & Domain Intelligence**
+  - Detects raw IP URLs, punycode (`xn--`), risky TLDs (`.xyz`, `.tk`, `.top`, `.zip`, etc.), URL shorteners, excessive subdomains, `@` tricks, long URLs, multi-hyphen abuse, suspicious keywords, and brand typosquatting
+  - Inspects excessive query parameters, percent-encoded obfuscation, redirect parameters, suspicious file extensions (`.php`, `.exe`, `.zip`, `.scr`, etc.), and optional live HTTP redirect hops
+  - Displays structured Domain Intelligence (registered domain, TLD, HTTPS status, subdomain count, IP/shortener/typosquatting status, domain age placeholder)
+- **Social Engineering & Message Analysis**
+  - Identifies **Threat Tactics Used**: `Urgency`, `Fear`, `Scarcity`, `Authority`, `Prize Bait`, `Financial Pressure`, and `Credential Harvesting`
   - Extracts embedded URLs automatically and flags brand-to-link mismatches
-- **Explainable Scoring & Advisor**
-  - Weighted scoring engine combining URL (70%) and message (30%) risk when both are present
-  - Five clear verdicts: `Safe` (0–20), `Low Risk` (21–40), `Suspicious` (41–60), `High Risk` (61–80), `Likely Scam` (81–100)
-  - Up to 5 tailored, deduplicated security recommendations
-- **Interactive Demo Presets**
-  - One-click **Safe URL**, **Risky URL**, and **Scam Message** buttons for instant demonstrations
+- **Threat Classification, Confidence & Reports**
+  - Classifies scans into `Safe`, `Phishing`, `Credential Theft`, `OTP Scam`, `Lottery Scam`, `Banking Scam`, `Financial Fraud`, `Crypto Scam`, `Brand Impersonation`, or `Social Engineering`
+  - Calculates assessment **Confidence %** and **Severity**
+  - Exports formatted `.txt` Threat Analysis Reports via `st.download_button()`
+- **Threat Intelligence Dashboard & Security Awareness Center**
+  - Live session-state analytics (`st.metric()`, `st.bar_chart()`, `st.line_chart()`) tracking total scans, URLs vs. messages, average risk, high-risk detections, verdict distribution, and category frequency
+  - Interactive 6-part Security Awareness Center covering Phishing, Typosquatting, OTP Fraud, Social Engineering, Scam Red Flags, and Best Practices
 
 ---
 
@@ -55,7 +56,7 @@ pip install -r requirements.txt
 
 ## Usage
 
-Launch the Streamlit dashboard:
+Launch the Streamlit platform:
 
 ```bash
 streamlit run app.py
@@ -71,22 +72,21 @@ pytest -v
 
 ## Screenshots
 
-- **URL Analyzer Tab:** Displays risk score metric, progress bar, verdict banner, point breakdown, risk reasons, safe signals, and recommendations.
-- **Message Analyzer Tab:** Extracts embedded URLs, highlights social-engineering triggers, and scores combined text + link risk.
-- **How It Works Tab:** Summarizes the offline heuristic pipeline and verdict scale.
-
-*(Add captured UI screenshots under a `docs/` folder after your local demo run.)*
+- **URL Analyzer:** Cyber Risk Meter, KPI cards, Domain Intelligence grid, Threat Timeline, Risk Reasons/Safe Signals expanders, and `.txt` Report Download.
+- **Message Analyzer:** Threat Tactics badges, extracted URL inspection, combined scoring, and recommendations.
+- **Threat Dashboard:** Session scan KPIs, Verdict & Category bar charts, and Risk Score trend line chart.
+- **Security Awareness:** Interactive educational cards for phishing, typosquatting, OTP fraud, and defense best practices.
 
 ---
 
 ## Tech Stack
 
-- **Python** — Core analysis and scoring logic
-- **Streamlit** — Interactive web dashboard
+- **Python** — Core threat analysis, classification, and reporting engine
+- **Streamlit** — Interactive cybersecurity dashboard and visualizations
 - **tldextract** — Accurate offline domain, subdomain, and TLD parsing
-- **validators** — URL validation
-- **requests** — HTTP utilities
-- **pytest** — Unit and scenario testing
+- **validators** — URL syntax validation
+- **requests** — Bounded read-only HTTP redirect inspection
+- **pytest** — Automated test suite
 
 ---
 
@@ -94,6 +94,8 @@ pytest -v
 
 ```text
 baitlens/
+├── .streamlit/
+│   └── config.toml
 ├── app.py
 ├── requirements.txt
 ├── README.md
@@ -106,7 +108,12 @@ baitlens/
 │   ├── url_analyzer.py
 │   ├── message_analyzer.py
 │   ├── scoring_engine.py
-│   └── advisor.py
+│   ├── advisor.py
+│   └── report_generator.py
+├── ui/
+│   ├── __init__.py
+│   ├── styles.py
+│   └── components.py
 └── tests/
     ├── __init__.py
     └── test_analyzers.py
@@ -114,14 +121,6 @@ baitlens/
 
 ---
 
-## Future Improvements
-
-- Optional safe read-only URL shortener expansion and TLS certificate inspection
-- Support for `.eml` file upload to inspect email headers (`SPF`/`DKIM` mismatch indicators)
-- Multilingual scam keyword packs and exportable JSON/PDF triage reports
-
----
-
 ## Hackathon Pitch
 
-Phishing succeeds because most people only see a link *after* they panic or click—and existing security tools either hide behind paywalls or output an opaque "blocked" screen without teaching users *why*. **BaitLens** puts an explainable security analyst in anyone's browser in seconds: zero setup, zero API keys, and clear human-readable explanations that help everyday users *"see the bait before they click."*
+Phishing succeeds because most users see a malicious link *after* panic sets in—and traditional tools either sit behind paywalls or show an opaque "blocked" screen without explaining why. **BaitLens** puts an explainable threat analyst in every browser: zero setup, zero paid APIs, visual threat timelines, social-engineering tactic breakdowns, and downloadable incident reports that help anyone *"see the bait before you click."*
