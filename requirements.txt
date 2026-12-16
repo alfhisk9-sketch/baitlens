@@ -1,0 +1,5 @@
+streamlit
+validators
+tldextract
+requests
+pytest
