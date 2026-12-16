@@ -129,6 +129,7 @@ streamlit run app.py
 
 - [Project Report (18-Section Academic & Technical Report)](docs/PROJECT_REPORT.md)
 - [System Architecture & Mermaid Diagrams](docs/ARCHITECTURE.md)
+- [Deployment Guide (Streamlit Community Cloud / Railway / Render)](DEPLOYMENT.md)
 - [12-Slide Presentation Content & Speaker Notes](docs/PRESENTATION_CONTENT.md)
 - [3-Minute Live Demo Script](docs/DEMO_SCRIPT.md)
 - [30 Viva Questions & Answers](docs/VIVA_QUESTIONS.md)
