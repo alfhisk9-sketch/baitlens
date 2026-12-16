@@ -11,6 +11,17 @@ _CUSTOM_CSS = """
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap');
 
+@keyframes baitlensFadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
 html, body, [class*="css"] {
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
 }
@@ -25,9 +36,23 @@ html, body, [class*="css"] {
 }
 
 .block-container {
-    padding-top: 1.5rem;
-    padding-bottom: 2rem;
+    padding-top: 1.75rem;
+    padding-bottom: 2.5rem;
     max-width: 1260px;
+    animation: baitlensFadeIn 0.45s ease-out both;
+}
+
+hr {
+    margin: 1.5rem 0;
+    border-color: rgba(148, 163, 184, 0.18);
+}
+
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+    outline: 2px solid #38BDF8 !important;
+    outline-offset: 2px !important;
 }
 
 section[data-testid="stSidebar"] {
@@ -45,19 +70,21 @@ section[data-testid="stSidebar"] {
 
 /* Hero Section */
 .hero-left-card {
-    background: rgba(15, 23, 42, 0.66);
+    background: rgba(15, 23, 42, 0.70);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
-    border: 1px solid rgba(56, 189, 248, 0.24);
+    border: 1px solid rgba(56, 189, 248, 0.28);
     border-radius: 18px;
-    padding: 1.75rem 1.85rem;
-    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.38);
-    transition: transform 0.25s ease, border-color 0.25s ease;
+    padding: 1.85rem 1.95rem;
+    margin-bottom: 0.9rem;
+    box-shadow: 0 16px 42px rgba(0, 0, 0, 0.42), 0 0 28px rgba(56, 189, 248, 0.14);
+    transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.26s ease, box-shadow 0.26s ease;
 }
 
 .hero-left-card:hover {
-    transform: translateY(-2px);
-    border-color: rgba(56, 189, 248, 0.48);
+    transform: translateY(-3px);
+    border-color: rgba(56, 189, 248, 0.56);
+    box-shadow: 0 20px 48px rgba(0, 0, 0, 0.48), 0 0 38px rgba(56, 189, 248, 0.24);
 }
 
 .hero-eyebrow {
@@ -102,28 +129,29 @@ section[data-testid="stSidebar"] {
 }
 
 .hero-desc {
-    font-size: 0.93rem;
-    color: #94A3B8;
-    line-height: 1.58;
+    font-size: 0.94rem;
+    color: #B8C7DC;
+    line-height: 1.6;
     margin: 0;
 }
 
 /* Glassmorphism & Interactive Cards */
 .glass-card {
-    background: rgba(15, 23, 42, 0.64);
+    background: rgba(15, 23, 42, 0.68);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
-    border: 1px solid rgba(148, 163, 184, 0.18);
+    border: 1px solid rgba(148, 163, 184, 0.20);
     border-radius: 14px;
-    padding: 1.15rem 1.25rem;
-    margin-bottom: 0.9rem;
-    box-shadow: 0 8px 26px rgba(0, 0, 0, 0.28);
-    transition: transform 0.22s ease, border-color 0.22s ease;
+    padding: 1.2rem 1.3rem;
+    margin-bottom: 1rem;
+    box-shadow: 0 8px 26px rgba(0, 0, 0, 0.30);
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.24s ease, box-shadow 0.24s ease;
 }
 
 .glass-card:hover {
     transform: translateY(-2px);
-    border-color: rgba(56, 189, 248, 0.35);
+    border-color: rgba(56, 189, 248, 0.42);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.38), 0 0 20px rgba(56, 189, 248, 0.12);
 }
 
 .section-heading {
@@ -133,44 +161,52 @@ section[data-testid="stSidebar"] {
     font-size: 1.22rem;
     font-weight: 700;
     color: #F8FAFC;
-    margin: 0.5rem 0 0.75rem 0;
+    margin: 1.35rem 0 0.85rem 0;
 }
 
 .workspace-banner {
-    background: rgba(15, 23, 42, 0.62);
-    border: 1px solid rgba(56, 189, 248, 0.2);
+    background: rgba(15, 23, 42, 0.66);
+    border: 1px solid rgba(56, 189, 248, 0.22);
     border-radius: 14px;
-    padding: 1.1rem 1.25rem;
-    margin-bottom: 1rem;
+    padding: 1.15rem 1.3rem;
+    margin-bottom: 1.15rem;
+    transition: border-color 0.24s ease, box-shadow 0.24s ease;
+}
+
+.workspace-banner:hover {
+    border-color: rgba(56, 189, 248, 0.42);
+    box-shadow: 0 0 22px rgba(56, 189, 248, 0.10);
 }
 
 /* KPI Grid */
 .kpi-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 0.85rem;
-    margin-bottom: 1rem;
+    gap: 0.95rem;
+    margin-bottom: 1.35rem;
 }
 
 .kpi-card {
-    background: rgba(15, 23, 42, 0.74);
+    background: rgba(15, 23, 42, 0.76);
     backdrop-filter: blur(10px);
-    border: 1px solid rgba(56, 189, 248, 0.18);
+    border: 1px solid rgba(56, 189, 248, 0.22);
     border-radius: 12px;
-    padding: 0.95rem 1.05rem;
-    transition: transform 0.2s ease, border-color 0.2s ease;
+    padding: 1rem 1.1rem;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28), 0 0 16px rgba(56, 189, 248, 0.08);
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease, box-shadow 0.22s ease;
 }
 
 .kpi-card:hover {
-    transform: translateY(-2px);
-    border-color: rgba(56, 189, 248, 0.4);
+    transform: translateY(-3px);
+    border-color: rgba(56, 189, 248, 0.50);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.38), 0 0 24px rgba(56, 189, 248, 0.20);
 }
 
 .kpi-label {
-    font-size: 0.73rem;
+    font-size: 0.74rem;
     text-transform: uppercase;
     letter-spacing: 0.08em;
-    color: #94A3B8;
+    color: #B8C7DC;
     margin-bottom: 0.35rem;
     font-weight: 600;
 }
@@ -185,17 +221,23 @@ section[data-testid="stSidebar"] {
 
 /* Circular Cyber Risk Meter */
 .risk-meter-card {
-    background: rgba(15, 23, 42, 0.80);
+    background: rgba(15, 23, 42, 0.82);
     backdrop-filter: blur(14px);
     border-radius: 16px;
-    padding: 1.35rem 1.5rem;
-    margin: 0.75rem 0 1.1rem 0;
-    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.38);
+    padding: 1.45rem 1.6rem;
+    margin: 1rem 0 1.35rem 0;
+    box-shadow: 0 14px 38px rgba(0, 0, 0, 0.42), 0 0 28px rgba(56, 189, 248, 0.12);
     display: flex;
     align-items: center;
     justify-content: space-between;
     flex-wrap: wrap;
     gap: 1.5rem;
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease;
+}
+
+.risk-meter-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.48), 0 0 36px rgba(56, 189, 248, 0.20);
 }
 
 .circular-gauge {
@@ -230,8 +272,8 @@ section[data-testid="stSidebar"] {
 }
 
 .gauge-score-sub {
-    font-size: 0.72rem;
-    color: #94A3B8;
+    font-size: 0.74rem;
+    color: #B8C7DC;
     text-transform: uppercase;
     letter-spacing: 0.08em;
     margin-top: 0.2rem;
@@ -274,11 +316,17 @@ section[data-testid="stSidebar"] {
     display: flex;
     align-items: center;
     gap: 0.85rem;
-    padding: 0.65rem 0.9rem;
-    margin-bottom: 0.5rem;
-    background: rgba(15, 23, 42, 0.68);
+    padding: 0.7rem 0.95rem;
+    margin-bottom: 0.55rem;
+    background: rgba(15, 23, 42, 0.70);
     border-left: 3px solid #38BDF8;
     border-radius: 8px;
+    transition: transform 0.2s ease, background 0.2s ease;
+}
+
+.timeline-step:hover {
+    transform: translateX(3px);
+    background: rgba(30, 41, 59, 0.78);
 }
 
 .timeline-points {
@@ -332,15 +380,21 @@ section[data-testid="stSidebar"] {
 }
 
 .domain-item {
-    background: rgba(15, 23, 42, 0.68);
-    border: 1px solid rgba(148, 163, 184, 0.16);
+    background: rgba(15, 23, 42, 0.70);
+    border: 1px solid rgba(148, 163, 184, 0.18);
     border-radius: 10px;
-    padding: 0.75rem 0.9rem;
+    padding: 0.8rem 0.95rem;
+    transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.domain-item:hover {
+    transform: translateY(-2px);
+    border-color: rgba(56, 189, 248, 0.38);
 }
 
 .domain-key {
-    font-size: 0.73rem;
-    color: #94A3B8;
+    font-size: 0.74rem;
+    color: #B8C7DC;
     text-transform: uppercase;
     letter-spacing: 0.06em;
     margin-bottom: 0.2rem;
@@ -348,28 +402,52 @@ section[data-testid="stSidebar"] {
 
 .domain-val {
     font-family: 'JetBrains Mono', monospace;
-    font-size: 0.89rem;
-    color: #F1F5F9;
+    font-size: 0.90rem;
+    color: #F8FAFC;
     word-break: break-word;
 }
 
-/* Team Cards */
-.team-card {
-    background: rgba(15, 23, 42, 0.72);
+/* Chart Card Containers */
+[data-testid="stVerticalBlockBorderWrapper"] {
+    background: rgba(15, 23, 42, 0.68);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
-    border: 1px solid rgba(56, 189, 248, 0.22);
+    border: 1px solid rgba(56, 189, 248, 0.22) !important;
+    border-radius: 14px !important;
+    padding: 1rem 1.15rem !important;
+    margin-bottom: 1.1rem;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.32), 0 0 18px rgba(56, 189, 248, 0.08);
+    transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+[data-testid="stVerticalBlockBorderWrapper"]:hover {
+    transform: translateY(-2px);
+    border-color: rgba(56, 189, 248, 0.44) !important;
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.40), 0 0 24px rgba(56, 189, 248, 0.16);
+}
+
+/* Team Cards (Equal Height) */
+.team-card {
+    background: rgba(15, 23, 42, 0.74);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(56, 189, 248, 0.24);
     border-radius: 14px;
-    padding: 1.15rem 1.25rem;
-    margin-bottom: 0.9rem;
-    min-height: 225px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
-    transition: transform 0.22s ease, border-color 0.22s ease;
+    padding: 1.2rem 1.3rem;
+    margin-bottom: 1rem;
+    min-height: 276px;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.30), 0 0 16px rgba(56, 189, 248, 0.08);
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.24s ease, box-shadow 0.24s ease;
 }
 
 .team-card:hover {
-    transform: translateY(-2px);
-    border-color: rgba(56, 189, 248, 0.46);
+    transform: translateY(-3px);
+    border-color: rgba(56, 189, 248, 0.50);
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.38), 0 0 24px rgba(56, 189, 248, 0.18);
 }
 
 .team-card-header {
@@ -432,13 +510,13 @@ section[data-testid="stSidebar"] {
 }
 
 .baitlens-footer {
-    margin-top: 2.5rem;
-    padding: 1.3rem 1rem;
-    border-top: 1px solid rgba(148, 163, 184, 0.16);
+    margin-top: 2.75rem;
+    padding: 1.4rem 1rem;
+    border-top: 1px solid rgba(148, 163, 184, 0.20);
     text-align: center;
-    color: #94A3B8;
-    font-size: 0.86rem;
-    line-height: 1.65;
+    color: #B8C7DC;
+    font-size: 0.87rem;
+    line-height: 1.7;
 }
 
 /* Responsive Breakpoints (Laptop, Tablet, Mobile) */
@@ -459,14 +537,31 @@ section[data-testid="stSidebar"] {
         flex-direction: column;
         align-items: flex-start;
     }
+    .team-card {
+        min-height: 245px;
+    }
 }
 
 @media (max-width: 560px) {
+    .block-container {
+        padding: 1rem 0.75rem 1.75rem 0.75rem;
+    }
     .hero-brand {
         font-size: 1.75rem;
     }
     .hero-left-card {
         padding: 1.2rem 1.1rem;
+    }
+    .circular-gauge {
+        width: 128px;
+        height: 128px;
+    }
+    .circular-gauge-core {
+        width: 98px;
+        height: 98px;
+    }
+    .gauge-score-num {
+        font-size: 1.5rem;
     }
     .kpi-grid,
     .domain-grid {
@@ -474,6 +569,21 @@ section[data-testid="stSidebar"] {
     }
     .team-card {
         min-height: auto;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .block-container,
+    .hero-left-card,
+    .glass-card,
+    .kpi-card,
+    .risk-meter-card,
+    .timeline-step,
+    .domain-item,
+    .team-card,
+    [data-testid="stVerticalBlockBorderWrapper"] {
+        animation: none !important;
+        transition: none !important;
     }
 }
 </style>

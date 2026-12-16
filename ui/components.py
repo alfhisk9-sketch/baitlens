@@ -196,7 +196,7 @@ def render_cyber_risk_meter(results: Dict[str, Any]) -> None:
         f"""
         <div class="risk-meter-card" style="border: 1px solid {style['border']};">
             <div class="circular-gauge"
-                 style="background: conic-gradient({ring_color} {degrees}deg, rgba(30, 41, 59, 0.9) {degrees}deg 360deg);">
+                 style="background: conic-gradient({ring_color} {degrees}deg, rgba(30, 41, 59, 0.9) {degrees}deg 360deg); box-shadow: 0 0 28px {ring_color}44, 0 0 12px rgba(0, 0, 0, 0.5);">
                 <div class="circular-gauge-core">
                     <div class="gauge-score-num" style="color: {text_color};">{score}</div>
                     <div class="gauge-score-sub">of 100</div>
@@ -416,21 +416,24 @@ def render_threat_dashboard(history: List[Dict[str, Any]]) -> None:
         unsafe_allow_html=True,
     )
 
-    chart_col1, chart_col2 = st.columns(2)
+    chart_col1, chart_col2 = st.columns(2, gap="large")
     with chart_col1:
-        render_section_heading("chart", "Threat Distribution")
-        verdict_counts = df["verdict"].value_counts()
-        st.bar_chart(verdict_counts, color="#38BDF8")
+        with st.container(border=True):
+            render_section_heading("chart", "Threat Distribution")
+            verdict_counts = df["verdict"].value_counts()
+            st.bar_chart(verdict_counts, color="#38BDF8")
 
     with chart_col2:
-        render_section_heading("shield", "Threat Categories")
-        category_counts = df["threat_category"].value_counts()
-        st.bar_chart(category_counts, color="#A78BFA")
+        with st.container(border=True):
+            render_section_heading("shield", "Threat Categories")
+            category_counts = df["threat_category"].value_counts()
+            st.bar_chart(category_counts, color="#A78BFA")
 
-    render_section_heading("chart", "Risk Trend")
-    trend_df = df[["score"]].reset_index(drop=True)
-    trend_df.index = trend_df.index + 1
-    st.line_chart(trend_df, color="#00D4FF")
+    with st.container(border=True):
+        render_section_heading("chart", "Risk Trend")
+        trend_df = df[["score"]].reset_index(drop=True)
+        trend_df.index = trend_df.index + 1
+        st.line_chart(trend_df, color="#00D4FF")
 
     with st.expander("Session Scan Log", expanded=False):
         display_df = df[
